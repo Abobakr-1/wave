@@ -1,0 +1,38 @@
+{
+  "name": "wave-platform",
+  "version": "1.0.0",
+  "private": true,
+  "description": "WAVE - Workplace Activity Vision & Evaluation",
+  "scripts": {
+    "dev": "next dev -p 3100",
+    "build": "next build",
+    "start": "next start -p 3100",
+    "lint": "eslint . --max-warnings=0",
+    "typecheck": "tsc --noEmit",
+    "db:setup": "node --env-file-if-exists=.env.local scripts/setup-db.mjs",
+    "db:demo": "node --env-file-if-exists=.env.local scripts/seed-demo.mjs",
+    "db:users": "node --env-file-if-exists=.env.local scripts/seed-users.mjs",
+    "verify:browser": "node --env-file-if-exists=.env.local scripts/verify-browser.mjs",
+    "verify:bootstrap": "node --env-file-if-exists=.env.local scripts/verify-bootstrap.mjs"
+  },
+  "dependencies": {
+    "bcryptjs": "3.0.3",
+    "jose": "6.2.17",
+    "mysql2": "3.24.6",
+    "next": "15.5.29",
+    "pdf-lib": "1.17.1",
+    "react": "19.2.0",
+    "react-dom": "19.2.0",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@tailwindcss/postcss": "4.3.5",
+    "@types/node": "24.10.1",
+    "@types/react": "19.2.2",
+    "@types/react-dom": "19.2.1",
+    "eslint": "^9.39.5",
+    "eslint-config-next": "^15.5.29",
+    "tailwindcss": "4.3.5",
+    "typescript": "5.9.3"
+  }
+}

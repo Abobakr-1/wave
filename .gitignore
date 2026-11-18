@@ -1,0 +1,14 @@
+node_modules/
+.next/
+out/
+.env.local
+.env
+*.log
+wave-admin-credentials.txt
+
+# TypeScript build cache
+tsconfig.tsbuildinfo
+
+# Local database backups. The pre-migration snapshot is kept in the repo.
+backups/*.sql
+!backups/pre_wave_backup.sql
