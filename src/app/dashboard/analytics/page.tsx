@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { requirePermission } from "@/lib/guard";
-import { resolveRange, type RangePreset } from "@/lib/range";
+import { parsePreset, resolveRange } from "@/lib/range";
 import {
   getKpis, getDailySeries, getActivityDistribution, getDepartmentStats,
   getHourlyHeat,
@@ -21,7 +21,8 @@ export default async function AnalyticsPage({
 }) {
   await requirePermission("analytics:read", "/dashboard/analytics");
   const params = await searchParams;
-  const range = resolveRange((params.preset as RangePreset) ?? "30d", params.from, params.to);
+  const range = resolveRange(
+    parsePreset(params.preset) ?? "30d", params.from, params.to);
 
   const [kpis, series, distribution, departments, hourly] = await Promise.all([
     getKpis(range),

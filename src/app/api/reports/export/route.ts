@@ -2,7 +2,7 @@ import { requireApiUser } from "@/lib/guard";
 import { recordAudit } from "@/lib/audit";
 import { clientIp } from "@/lib/auth";
 import { fail, handleApiError } from "@/lib/http";
-import { resolveRange } from "@/lib/range";
+import { parsePreset, resolveRange } from "@/lib/range";
 import { getReportRows, getReportSummary } from "@/lib/queries/reports";
 import { buildReportPdf } from "@/lib/pdf-report";
 
@@ -22,8 +22,21 @@ export async function GET(request: Request) {
     const url = new URL(request.url);
     const format = url.searchParams.get("format") === "pdf" ? "pdf" : "csv";
 
+    const rawPreset = url.searchParams.get("preset");
+    const preset = parsePreset(rawPreset);
+    // Reject an unrecognised preset instead of silently exporting a different
+    // date range than the caller asked for. Without this, "?preset=365d"
+    // produced a 30-day file with no indication anything was wrong.
+    if (rawPreset && !preset) {
+      return fail(
+        400,
+        "invalid_preset",
+        `Unknown range preset "${rawPreset}". Use today, 7d, 30d, 90d, month or custom.`,
+      );
+    }
+
     const range = resolveRange(
-      (url.searchParams.get("preset") as "30d") ?? "30d",
+      preset ?? "30d",
       url.searchParams.get("from"),
       url.searchParams.get("to"),
     );

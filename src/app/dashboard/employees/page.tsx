@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { requirePermission } from "@/lib/guard";
 import { can } from "@/lib/roles";
-import { resolveRange, type RangePreset } from "@/lib/range";
+import { parsePreset, resolveRange } from "@/lib/range";
 import { listEmployees, listDepartments } from "@/lib/queries/employees";
 import { PageHeader, Card, Badge } from "@/components/ui/Surface";
 import { RangeFilter } from "@/components/dashboard/RangeFilter";
@@ -27,7 +27,8 @@ export default async function EmployeesPage({
   const user = await requirePermission("employees:read", "/dashboard/employees");
   const params = await searchParams;
 
-  const range = resolveRange((params.preset as RangePreset) ?? "30d", params.from, params.to);
+  const range = resolveRange(
+    parsePreset(params.preset) ?? "30d", params.from, params.to);
   const departmentId = params.dept ? Number(params.dept) : null;
   const sort = params.sort === "activity" || params.sort === "recent" ? params.sort : "name";
 

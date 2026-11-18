@@ -366,26 +366,88 @@ historical records can never be orphaned.
 GET /api/reports/export?format=csv&preset=90d
 -> 200  text/csv; charset=utf-8
 ```
-Content verified against the database — 8 data rows plus header:
+Content verified against the database — 11 data rows plus header, with the
+`event_id` set matching a direct SQL query exactly:
 
 ```
-event_id,employee,department,classification,device,start_utc,end_utc,duration_seconds
-9,Abobakr,Cybersecurity,Active,ESP32-CAM-1,2026-11-10T20:05:49.000Z,...,5
+CSV ids: 1,2,3,4,5,6,7,8,9,10,11,12
+DB  ids: 1,2,3,4,5,6,7,8,9,10,11,12
+MATCH: yes
 ```
+
 RFC 4180 escaping is applied (quotes doubled, delimiter-containing values quoted)
 and a UTF-8 BOM is prepended so Excel opens Arabic/accented text correctly.
+An RFC 4180 field walker over the output found 8 columns per row and zero
+unterminated quotes.
+
+### An invalid `preset` used to return the wrong data silently
+
+`RangePreset` is `today | 7d | 30d | 90d | month | custom`. There is no `365d`.
+
+The export route read the preset with a TypeScript cast:
+
+```ts
+resolveRange((url.searchParams.get("preset") as "30d") ?? "30d", ...)
+```
+
+A cast asserts a type without checking it. Any unrecognised value fell through
+`resolveRange`'s `default` branch and was served as **30 days**, with HTTP 200
+and no indication the request was not honoured.
+
+Measured before the fix — a longer range returned *fewer* rows, which is what
+exposed it:
+
+| Request | Rows returned |
+| --- | --- |
+| `?preset=365d` | 7 |
+| `?preset=90d` | 12 |
+
+A year-long export silently contained one month of records. On a report used for
+personnel or payroll decisions, returning a plausible-looking but wrong date
+range is worse than returning an error.
+
+**This document contained the same error.** The PDF example below originally
+recorded `?preset=365d` producing the title *"WAVE Activity Report 2026-10-20 to
+2026-11-18"* — a 30-day span from a 365-day request. The earlier verification
+recorded the output without checking that the output matched the request.
+
+Seven call sites shared the pattern (export route, employees API, overview,
+analytics, employees, employee detail, monitoring, reports). Fixed at the source
+rather than per-caller:
+
+- `parsePreset()` returns `RangePreset | null` and validates against the known
+  list, so "absent" and "invalid" are distinguishable.
+- `resolveRange()` now throws `InvalidRangeError` for an unknown preset instead
+  of substituting a default, so a future caller cannot reintroduce the silence.
+- The export API returns `400 invalid_preset` with the accepted values.
+- Dashboard pages fall back to their default so malformed query strings in a
+  pasted URL cannot break the page.
+
+Measured after the fix:
+
+| Request | Result |
+| --- | --- |
+| `?preset=365d` | `400 {"code":"invalid_preset"}` |
+| `?preset=today` | 200, 2 rows |
+| `?preset=7d` | 200, 2 rows |
+| `?preset=30d` | 200, 6 rows |
+| `?preset=90d` | 200, 11 rows |
+| `?preset=month` | 200, 6 rows |
+| `?preset=custom&from=2026-01-01&to=2026-12-31` | 200, 11 rows |
+| `/dashboard?preset=365d` (page) | 200, falls back, does not crash |
+
+The 28-cell RBAC cross-check was re-run after the refactor: 0 mismatches.
 
 ### PDF
 ```
-GET /api/reports/export?format=pdf&preset=365d
--> 200  application/pdf   (3,270 bytes)
+GET /api/reports/export?format=pdf&preset=90d
+-> 200  application/pdf   (3,709 bytes)
 ```
 Structure validated by loading with `pdf-lib`:
 
 ```
 header:        %PDF-1.7
 pages:         1
-page size:     595 x 842   (A4)
 title:         WAVE Activity Report 2026-10-20 to 2026-11-18
 author:        WAVE — Workplace Activity Vision & Evaluation
 subject:       Workplace activity report

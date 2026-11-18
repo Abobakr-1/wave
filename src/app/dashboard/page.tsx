@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { requirePermission } from "@/lib/guard";
 import { can } from "@/lib/roles";
-import { resolveRange, type RangePreset } from "@/lib/range";
+import { parsePreset, resolveRange } from "@/lib/range";
 import {
   getKpis, getDailySeries, getActivityDistribution, getRecentEvents,
 } from "@/lib/queries/metrics";
@@ -27,7 +27,7 @@ export default async function OverviewPage({
   const user = await requirePermission("overview:read", "/dashboard");
   const params = await searchParams;
   const range = resolveRange(
-    (params.preset as RangePreset) ?? "30d",
+    parsePreset(params.preset) ?? "30d",
     params.from,
     params.to,
   );

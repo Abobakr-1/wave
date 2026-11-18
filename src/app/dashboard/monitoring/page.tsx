@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { requirePermission } from "@/lib/guard";
 import { can } from "@/lib/roles";
-import { resolveRange, type RangePreset } from "@/lib/range";
+import { parsePreset, resolveRange } from "@/lib/range";
 import { getActivityHistory, getOpenSessions } from "@/lib/queries/monitoring";
 import { listEmployees, listDepartments, listActivityTypes } from "@/lib/queries/employees";
 import { PageHeader, Card, CardHeader, Badge, EmptyState } from "@/components/ui/Surface";
@@ -35,7 +35,8 @@ export default async function MonitoringPage({
   const user = await requirePermission("monitoring:read", "/dashboard/monitoring");
   const params = await searchParams;
 
-  const range = resolveRange((params.preset as RangePreset) ?? "7d", params.from, params.to);
+  const range = resolveRange(
+    parsePreset(params.preset) ?? "7d", params.from, params.to);
   const page = Math.max(1, Number(params.page ?? 1) || 1);
   const employeeId = params.emp ? Number(params.emp) : null;
   const departmentId = params.dept ? Number(params.dept) : null;

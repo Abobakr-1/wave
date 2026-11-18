@@ -3,7 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requirePermission } from "@/lib/guard";
 import { can } from "@/lib/roles";
-import { resolveRange, type RangePreset } from "@/lib/range";
+import { parsePreset, resolveRange } from "@/lib/range";
 import { getEmployee } from "@/lib/queries/employees";
 import { getActivityHistory, getEmployeeActivitySummary } from "@/lib/queries/monitoring";
 import { Card, CardHeader, CardBody, Badge, EmptyState, StatusDot } from "@/components/ui/Surface";
@@ -31,7 +31,8 @@ export default async function EmployeeProfilePage({
   if (!Number.isInteger(employeeId) || employeeId <= 0) notFound();
 
   const query = await searchParams;
-  const range = resolveRange((query.preset as RangePreset) ?? "30d", query.from, query.to);
+  const range = resolveRange(
+    parsePreset(query.preset) ?? "30d", query.from, query.to);
 
   const employee = await getEmployee(employeeId);
   if (!employee) notFound();

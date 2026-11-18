@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { requirePermission } from "@/lib/guard";
 import { can } from "@/lib/roles";
-import { resolveRange, type RangePreset } from "@/lib/range";
+import { parsePreset, resolveRange } from "@/lib/range";
 import { getReportRows, getReportSummary } from "@/lib/queries/reports";
 import { listEmployees, listDepartments, listActivityTypes } from "@/lib/queries/employees";
 import { PageHeader, Card, CardHeader, EmptyState, Badge } from "@/components/ui/Surface";
@@ -31,7 +31,8 @@ export default async function ReportsPage({
   const user = await requirePermission("reports:read", "/dashboard/reports");
   const params = await searchParams;
 
-  const range = resolveRange((params.preset as RangePreset) ?? "30d", params.from, params.to);
+  const range = resolveRange(
+    parsePreset(params.preset) ?? "30d", params.from, params.to);
   const employeeId = params.emp ? Number(params.emp) : null;
   const departmentId = params.dept ? Number(params.dept) : null;
   const activityTypeId = params.activity ? Number(params.activity) : null;

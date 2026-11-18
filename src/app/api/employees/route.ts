@@ -4,7 +4,7 @@ import { recordAudit } from "@/lib/audit";
 import { clientIp } from "@/lib/auth";
 import { fail, ok, handleApiError } from "@/lib/http";
 import { createEmployee, emailInUse, listEmployees, listDepartments } from "@/lib/queries/employees";
-import { resolveRange } from "@/lib/range";
+import { parsePreset, resolveRange } from "@/lib/range";
 
 export const dynamic = "force-dynamic";
 
@@ -27,7 +27,7 @@ export async function GET(request: Request) {
     await requireApiUser("employees:read");
     const url = new URL(request.url);
     const range = resolveRange(
-      (url.searchParams.get("preset") as "30d") ?? "30d",
+      parsePreset(url.searchParams.get("preset")) ?? "30d",
       url.searchParams.get("from"),
       url.searchParams.get("to"),
     );

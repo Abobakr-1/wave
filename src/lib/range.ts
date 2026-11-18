@@ -6,6 +6,8 @@ export type DateRange = {
   preset: RangePreset;
 };
 
+const PRESETS: readonly RangePreset[] = ["today", "7d", "30d", "90d", "month", "custom"];
+
 /**
  * Format a Date as YYYY-MM-DD using the server's LOCAL calendar day.
  *
@@ -21,12 +23,48 @@ function localDay(d: Date): string {
   return `${y}-${m}-${day}`;
 }
 
-/** Resolve a preset into concrete inclusive local date bounds. */
+/**
+ * Validate an untrusted preset value (URL query string).
+ *
+ * Callers previously wrote `(x as RangePreset) ?? "30d"`. That cast is a lie:
+ * it asserts a type without checking it, so any unrecognised value — "365d",
+ * "last_year", a typo — fell through resolveRange's `default` branch and was
+ * silently treated as 30 days. The user asked for a year of data and got a
+ * month, with no error and no signal that the request was not honoured.
+ *
+ * Returns null when the value is absent or not a known preset, so the caller
+ * can distinguish "no preset supplied" from "a bad preset supplied".
+ */
+export function parsePreset(value: string | null | undefined): RangePreset | null {
+  if (!value) return null;
+  return (PRESETS as readonly string[]).includes(value) ? (value as RangePreset) : null;
+}
+
+export class InvalidRangeError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "InvalidRangeError";
+  }
+}
+
+/**
+ * Resolve a preset into concrete inclusive local date bounds.
+ *
+ * Throws InvalidRangeError for an unrecognised preset rather than quietly
+ * substituting a default, so a bad value surfaces instead of producing a
+ * different report than the one requested.
+ */
 export function resolveRange(
   preset: RangePreset = "30d",
   from?: string | null,
   to?: string | null,
 ): DateRange {
+  if (!PRESETS.includes(preset)) {
+    throw new InvalidRangeError(
+      `Unknown range preset "${String(preset)}". Expected one of: ${PRESETS.join(", ")}.`,
+    );
+  }
+
   const now = new Date();
   const today = localDay(now);
   const minus = (days: number) => {
