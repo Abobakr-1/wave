@@ -1,4 +1,4 @@
-import { requireApiUser } from "@/lib/guard";
+import { requireApiScope } from "@/lib/guard";
 import { can } from "@/lib/roles";
 import { ok, handleApiError } from "@/lib/http";
 import { getOpenSessions } from "@/lib/queries/monitoring";
@@ -13,11 +13,11 @@ export const dynamic = "force-dynamic";
  */
 export async function GET() {
   try {
-    const user = await requireApiUser("monitoring:read");
+    const { user, scope } = await requireApiScope("monitoring:read");
     const canSeeIdentity = can(user.role, "identity:read");
 
     const [sessions, todayCount, presentCount] = await Promise.all([
-      getOpenSessions(),
+      getOpenSessions(scope),
       queryOne<RowDataPacket & { n: number }>(
         `SELECT COUNT(*) AS n FROM activity_event WHERE DATE(start_time) = CURDATE()`,
       ),

@@ -24,7 +24,7 @@ export default function DashboardError({
         <span className="mx-auto grid h-14 w-14 place-items-center rounded-2xl bg-red-50 text-red-600 ring-1 ring-inset ring-red-200">
           <Icon name="alert" size={24} />
         </span>
-        <h1 className="mt-5 font-display text-[22px] font-semibold text-navy-900">
+        <h1 className="mt-5 font-display text-[22px] font-semibold text-primary">
           This page could not be loaded
         </h1>
         <p className="mt-2 text-[13px] leading-relaxed text-ink-500">
@@ -47,7 +47,7 @@ export default function DashboardError({
           </button>
           <a
             href="/dashboard"
-            className="inline-flex h-10 items-center gap-2 rounded-[10px] border border-line bg-white px-4 text-sm font-medium text-navy-800 hover:border-navy-300"
+            className="inline-flex h-10 items-center gap-2 rounded-[10px] border border-line bg-surface px-4 text-sm font-medium text-primary hover:border-ink-300"
           >
             Back to overview
           </a>

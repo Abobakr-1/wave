@@ -1,0 +1,276 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { requireScope } from "@/lib/guard";
+import { parsePreset, resolveRange } from "@/lib/range";
+import { getActivityHistory, getOpenSessions } from "@/lib/queries/monitoring";
+import { listEmployees, listActivityTypes } from "@/lib/queries/employees";
+import { PageHeader, Card, CardHeader, Badge, EmptyState } from "@/components/ui/Surface";
+import { RangeFilter } from "@/components/dashboard/RangeFilter";
+import { AreaChart } from "@/components/ui/Charts";
+import { Icon } from "@/components/ui/Icon";
+import { activityTone, formatDateTime, formatDuration } from "@/lib/format";
+
+export const metadata: Metadata = { title: "Department activity" };
+export const dynamic = "force-dynamic";
+
+const PAGE_SIZE = 25;
+
+/**
+ * The manager's department activity timeline. There is no department filter for
+ * the user: the scope is fixed to the manager's own department by the server, so
+ * the timeline cannot be pointed at another team.
+ */
+export default async function DepartmentActivityPage({
+  searchParams,
+}: {
+  searchParams: Promise<{
+    emp?: string;
+    activity?: string;
+    open?: string;
+    page?: string;
+    preset?: string;
+    from?: string;
+    to?: string;
+  }>;
+}) {
+  const { scope } = await requireScope("department:read", "/dashboard/department/activity");
+  if (scope.kind !== "department") return null;
+
+  const params = await searchParams;
+  const range = resolveRange(parsePreset(params.preset) ?? "7d", params.from, params.to);
+  const page = Math.max(1, Number(params.page ?? 1) || 1);
+  const activityTypeId = params.activity ? Number(params.activity) : null;
+  const openOnly = params.open === "1";
+
+  // Only honour an employee filter if it belongs to the manager's department.
+  let employeeId: number | null = null;
+  if (params.emp) {
+    const candidate = Number(params.emp);
+    const team = await listEmployees(range, { scope, sort: "name" });
+    if (team.some((e) => e.employeeId === candidate)) employeeId = candidate;
+  }
+
+  const [history, openSessions, employees, activities] = await Promise.all([
+    getActivityHistory({
+      range,
+      scope,
+      employeeId,
+      activityTypeId,
+      openOnly,
+      limit: PAGE_SIZE,
+      offset: (page - 1) * PAGE_SIZE,
+    }),
+    getOpenSessions(scope),
+    listEmployees(range, { scope, sort: "name" }),
+    listActivityTypes(),
+  ]);
+
+  const totalPages = Math.max(1, Math.ceil(history.total / PAGE_SIZE));
+  const baseQuery = new URLSearchParams(
+    Object.entries(params).filter(([, v]) => typeof v === "string") as [string, string][],
+  );
+  function pageHref(target: number) {
+    const q = new URLSearchParams(baseQuery.toString());
+    q.set("page", String(target));
+    return `/dashboard/department/activity?${q.toString()}`;
+  }
+
+  return (
+    <div className="space-y-6">
+      <PageHeader
+        eyebrow="My team"
+        title="Department activity"
+        description="Recorded activity across the people in your department. Times use your organisation timezone."
+        actions={<RangeFilter basePath="/dashboard/department/activity" current={range} />}
+      />
+
+      <div className="flex flex-wrap items-center gap-3">
+        <Link
+          href="/dashboard/department"
+          className="inline-flex items-center gap-1.5 text-[11.5px] font-medium text-ink-500 hover:text-primary"
+        >
+          <Icon name="arrow-right" size={12} className="rotate-180" />
+          Department overview
+        </Link>
+        <Badge tone="navy">{history.total} records</Badge>
+        {openSessions.length > 0 && <Badge tone="info" dot>{openSessions.length} open</Badge>}
+      </div>
+
+      {openSessions.length > 0 && (
+        <Card>
+          <CardHeader
+            icon="eye"
+            title="Open sessions"
+            description="Intervals that have started but not yet closed"
+            action={<Badge tone="info" dot>{openSessions.length} active</Badge>}
+          />
+          <ul className="divide-y divide-line">
+            {openSessions.map((session) => {
+              const tone = activityTone(session.activity);
+              return (
+                <li key={session.eventId} className="flex flex-wrap items-center gap-3 px-5 py-3">
+                  <span className="live-dot h-2 w-2 rounded-full bg-cyan-500" />
+                  <Link
+                    href={`/dashboard/department/employees/${session.employeeId}`}
+                    className="text-[12.5px] font-semibold text-primary hover:text-cyan-700 hover:underline"
+                  >
+                    {session.employee}
+                  </Link>
+                  <span className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10.5px] font-medium ring-1 ring-inset ${tone.badge}`}>
+                    {session.activity}
+                  </span>
+                  <span className="text-[11px] text-ink-500">since {formatDateTime(session.startTime)}</span>
+                  <span className="ml-auto text-[11px] text-ink-500">{session.camera}</span>
+                </li>
+              );
+            })}
+          </ul>
+        </Card>
+      )}
+
+      <Card>
+        <CardHeader icon="chart" title="Activity volume" description="Records per day across your department" />
+        <div className="px-5 pb-5 pt-4">
+          {history.daily.some((d) => d.events > 0) ? (
+            <AreaChart data={history.daily} label="Records per day" height={170} />
+          ) : (
+            <EmptyState icon="chart" title="No activity in this range" compact />
+          )}
+        </div>
+      </Card>
+
+      <Card className="overflow-hidden">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line px-4 py-3">
+          <div className="flex items-center gap-2">
+            <Icon name="list" size={16} className="text-secondary" />
+            <h2 className="text-[13.5px] font-semibold text-primary">Activity timeline</h2>
+            <Badge tone="navy">{history.total}</Badge>
+          </div>
+          <form className="flex items-center gap-2" action="/dashboard/department/activity">
+            <input type="hidden" name="preset" value={range.preset} />
+            <label htmlFor="emp" className="sr-only">Employee</label>
+            <select
+              id="emp"
+              name="emp"
+              defaultValue={params.emp ?? ""}
+              className="h-8 rounded-lg border border-line bg-surface px-2 text-[12px] text-primary"
+            >
+              <option value="">All my employees</option>
+              {employees.map((e) => (
+                <option key={e.employeeId} value={e.employeeId}>{e.fullName}</option>
+              ))}
+            </select>
+            <label htmlFor="activity" className="sr-only">Classification</label>
+            <select
+              id="activity"
+              name="activity"
+              defaultValue={params.activity ?? ""}
+              className="h-8 rounded-lg border border-line bg-surface px-2 text-[12px] text-primary"
+            >
+              <option value="">All classifications</option>
+              {activities.map((a) => (
+                <option key={a.activityTypeId} value={a.activityTypeId}>{a.name}</option>
+              ))}
+            </select>
+            <button
+              type="submit"
+              className="inline-flex h-8 items-center rounded-lg bg-navy-900 px-3 text-[12px] font-medium text-white hover:bg-navy-800"
+            >
+              Apply
+            </button>
+          </form>
+        </div>
+
+        {history.events.length === 0 ? (
+          <EmptyState
+            title="No events match these filters"
+            description="Try a wider date range or clear the employee filter."
+          />
+        ) : (
+          <>
+            <div className="overflow-x-auto scroll-thin">
+              <table className="w-full min-w-[720px] text-left">
+                <thead>
+                  <tr className="border-b border-line bg-canvas">
+                    <th scope="col" className="px-4 py-2.5 text-[10.5px] font-semibold uppercase tracking-wide text-ink-500">Employee</th>
+                    <th scope="col" className="px-4 py-2.5 text-[10.5px] font-semibold uppercase tracking-wide text-ink-500">Classification</th>
+                    <th scope="col" className="px-4 py-2.5 text-[10.5px] font-semibold uppercase tracking-wide text-ink-500">Started</th>
+                    <th scope="col" className="px-4 py-2.5 text-[10.5px] font-semibold uppercase tracking-wide text-ink-500">Ended</th>
+                    <th scope="col" className="px-4 py-2.5 text-right text-[10.5px] font-semibold uppercase tracking-wide text-ink-500">Duration</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-line">
+                  {history.events.map((event) => {
+                    const tone = activityTone(event.activity);
+                    return (
+                      <tr key={event.eventId} className="hover:bg-canvas/60">
+                        <td className="px-4 py-2.5">
+                          <Link
+                            href={`/dashboard/department/employees/${event.employeeId}`}
+                            className="text-[12px] font-medium text-primary hover:text-cyan-700 hover:underline"
+                          >
+                            {event.employee}
+                          </Link>
+                        </td>
+                        <td className="px-4 py-2.5">
+                          <span className={`inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-[10.5px] font-medium ring-1 ring-inset ${tone.badge}`}>
+                            <span className={`h-1.5 w-1.5 rounded-full ${tone.dot}`} />
+                            {event.activity}
+                          </span>
+                        </td>
+                        <td className="whitespace-nowrap px-4 py-2.5 text-[11px] text-ink-700">{formatDateTime(event.startTime)}</td>
+                        <td className="whitespace-nowrap px-4 py-2.5 text-[11px] text-ink-500">
+                          {event.endTime ? (
+                            formatDateTime(event.endTime)
+                          ) : (
+                            <span className="inline-flex items-center gap-1 text-cyan-700">
+                              <span className="live-dot h-1.5 w-1.5 rounded-full bg-cyan-500" />
+                              open
+                            </span>
+                          )}
+                        </td>
+                        <td className="whitespace-nowrap px-4 py-2.5 text-right text-[11px] tabular-nums text-primary">
+                          {event.endTime ? formatDuration(event.durationSeconds) : "—"}
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+            <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line px-4 py-3">
+              <p className="text-[11px] text-ink-500">
+                Showing {(page - 1) * PAGE_SIZE + 1}–{Math.min(page * PAGE_SIZE, history.total)} of {history.total}
+              </p>
+              <div className="flex items-center gap-1">
+                {page > 1 ? (
+                  <Link href={pageHref(page - 1)} className="inline-flex h-7 items-center gap-1 rounded-md border border-line px-2 text-[11px] font-medium text-ink-700 hover:border-ink-300">
+                    <Icon name="chevron-right" size={11} className="rotate-180" />
+                    Prev
+                  </Link>
+                ) : (
+                  <span className="inline-flex h-7 items-center gap-1 rounded-md border border-line px-2 text-[11px] text-slate-400">
+                    <Icon name="chevron-right" size={11} className="rotate-180" />
+                    Prev
+                  </span>
+                )}
+                <span className="px-1 text-[11px] tabular-nums text-ink-500">{page} / {totalPages}</span>
+                {page < totalPages ? (
+                  <Link href={pageHref(page + 1)} className="inline-flex h-7 items-center gap-1 rounded-md border border-line px-2 text-[11px] font-medium text-ink-700 hover:border-ink-300">
+                    Next
+                    <Icon name="chevron-right" size={11} />
+                  </Link>
+                ) : (
+                  <span className="inline-flex h-7 items-center gap-1 rounded-md border border-line px-2 text-[11px] text-slate-400">
+                    Next
+                    <Icon name="chevron-right" size={11} />
+                  </span>
+                )}
+              </div>
+            </div>
+          </>
+        )}
+      </Card>
+    </div>
+  );
+}

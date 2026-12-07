@@ -1,241 +1,231 @@
 # WAVE — Workplace Activity Vision & Evaluation
 
-A production-quality web platform for the WAVE workplace activity monitoring
-system. It reads directly from the existing `employee_monitoring` MySQL database
-that the ESP32-CAM firmware and Python vision pipeline already write to.
+A workplace activity platform: a public marketing site plus a role-scoped
+dashboard that reads directly from a MySQL database written by ESP32-CAM
+workstations and a MediaPipe vision pipeline.
 
-> Activity classifications describe what the camera observed. They are
-> informational signals, not performance assessments.
-
----
-
-## What exists in this repository
-
-| Area | Contents |
-| --- | --- |
-| **Public website** | `/` landing, `/about`, `/how-it-works`, `/technology` |
-| **Authentication** | `/signin`, signed HttpOnly session cookies, lockout, audit |
-| **Dashboard** | Overview, Employees, Activity monitoring, Analytics, Reports, Devices, Settings, Audit log |
-| **APIs** | Employee / device / user CRUD, report exports, live polling, device ingest |
-| **Data layer** | `src/lib/queries/*` — parameterised SQL against the existing schema |
-
-The original project assets are **not modified**:
-
-- `C:\Users\PC\camera\looking_detection.py` — MediaPipe gaze classification
-- `C:\Users\PC\camera\esp32cam_attendance\esp32cam_attendance.ino` — firmware
-- `employee_monitoring` MySQL schema and all recorded activity
+> Activity classifications describe what a workstation camera observed at a
+> point in time. They are informational observations, **not** performance
+> assessments, rankings or productivity scores.
 
 ---
 
-## Requirements
+## Download and run it
 
-- Node.js 20+ (developed on 24)
-- MySQL 8.x running locally with the `employee_monitoring` database
+### 1. Prerequisites
 
----
+| Requirement | Version | Notes |
+| --- | --- | --- |
+| **Node.js** | 20 LTS or newer | Includes `npm`. `node -v` to check. |
+| **MySQL** | 8.0+ | Local instance. MariaDB 10.6+ also works. |
 
-## Setup
+### 2. Get the code
 
 ```bash
-cd C:\Users\PC\wave
+git clone https://github.com/Abobakr-1/wave.git
+cd wave
+```
+
+No Git? Use **Code → Download ZIP** on the repository page and unzip it.
+
+### 3. Install dependencies
+
+```bash
 npm install
 ```
 
-### 1. Environment
+### 4. Create the database
 
-`.env.local` is generated during setup. It contains:
+The app expects a schema named `employee_monitoring`. Create it once:
+
+```bash
+mysql -u root -p -e "CREATE DATABASE IF NOT EXISTS employee_monitoring CHARACTER SET utf8mb4;"
+```
+
+### 5. Configure the environment
+
+Create a file named **`.env.local`** in the project root:
 
 ```ini
 DB_HOST=127.0.0.1
 DB_PORT=3306
 DB_USER=root
-DB_PASSWORD=root
+DB_PASSWORD=your-mysql-password
 DB_NAME=employee_monitoring
 
-AUTH_SECRET=<64-byte base64 secret>
-DEVICE_INGEST_TOKEN=<optional, 16+ chars>
+# Must be at least 32 characters. Generate your own — do not reuse this one.
+AUTH_SECRET=replace-this-with-your-own-32-plus-character-secret
+
+NEXT_PUBLIC_DISPLAY_TZ=Africa/Cairo
+
+# Optional: shared secret for the device ingest endpoint
+DEVICE_INGEST_TOKEN=replace-with-your-own-token
 ```
 
-Generate a new secret at any time:
+Generate a strong secret quickly:
 
 ```bash
-node -e "console.log(require('crypto').randomBytes(48).toString('base64'))"
+node -e "console.log(require('crypto').randomBytes(36).toString('base64'))"
 ```
 
-### 2. Database migration (additive only)
+### 6. Create the tables and demo data
 
 ```bash
-npm run db:setup
+npm run db:setup       # apply the schema migration (idempotent)
+npm run db:activity    # 45 days of realistic activity for existing employees
+npm run db:rbac        # one login per employee + one manager per department
 ```
 
-Equivalent to piping `scripts/migrate.sql` into the client:
-
-```bash
-mysql -uroot -proot < scripts/migrate.sql
-```
-
-The migration is idempotent. It **adds** columns, indexes, `audit_log`,
-`device_telemetry` and `app_setting`. No existing column, row or constraint is
-dropped or renamed, so it is safe to re-run against a live database.
-
-`npm run db:setup` reads the same `DB_*` variables as the app and parses the
-`DELIMITER` directives in the file (which are client-side, not server SQL)
-before executing each statement in order.
-
-`migrate.sql` contains a hardcoded `USE employee_monitoring;`. The runner strips
-that directive and targets `DB_NAME` instead, reporting the substitution when the
-two disagree — otherwise the script would silently migrate the wrong database
-while appearing to honour the environment.
-
-To prove the migration can build the schema on a machine that has never run it,
-restore the pre-WAVE dump into a throwaway database and migrate that:
-
-```bash
-npm run verify:bootstrap
-```
-
-It restores `backups/pre_wave_backup.sql`, runs the real migration against it,
-asserts that every original table and column survived, checks the new tables and
-columns exist, then drops the scratch database. Your live database is untouched.
-
-A pre-migration backup lives in `backups/pre_wave_backup.sql`.
-
-### 3. Provision role accounts
+`db:rbac` prints the generated credentials to
+`wave-rbac-credentials.txt`. That file is git-ignored, so the passwords exist
+only on your machine. Create your own administrator with:
 
 ```bash
 npm run db:users
 ```
 
-Creates `admin`, `analyst` and `viewer` with random passwords, written once to
-`wave-admin-credentials.txt` (gitignored) and stored only as bcrypt hashes.
-Re-running rotates the passwords.
-
-### 3b. Optional demo data
+### 7. Start the server
 
 ```bash
-npm run db:demo              # 45 days of activity
-npm run db:demo -- --days 90 # longer history
-npm run db:demo -- --purge   # remove the demo set
+npm run dev
 ```
 
-Adds six demo employees (in `@wave.demo`) with cameras and realistic activity
-intervals so charts and comparisons have enough depth to read. The seeder only
-ever touches rows it owns — employees on the demo domain and cameras whose
-`device_uid` starts with `DEMO-` — so records written by the real ESP32/Python
-pipeline are never modified. Re-running replaces the demo set rather than
-duplicating it, and `--purge` restores the database to its pre-demo state.
-Activity is generated deterministically, so the same `--days` value produces the
-same intervals.
+Then open **<http://localhost:3100/>**.
 
-### 4. Run
+Sign in at <http://localhost:3100/signin> with the account printed by
+`db:users` (administrator) or `db:rbac` (manager / employee).
+
+Production build instead of dev server:
 
 ```bash
-npm run dev     # http://localhost:3100
-npm run build   # production compile
-npm start       # production server on :3100
+npm run build
+npm start
 ```
 
 ---
 
-## Roles
+## How access works
 
-| Role | Access |
+Three dashboard roles, each with a fixed data scope resolved on the server
+from the session. A role can never widen its own scope through a request
+parameter.
+
+| Role | Sees |
 | --- | --- |
-| **Administrator** | Everything: employees, devices, users, settings, exports, audit log |
-| **Analyst** | Read all activity data, view identities, generate and export reports |
-| **Viewer** | Aggregate overview and analytics only — no employee identities, no exports |
+| **Employee** | Only their own profile, activity history and reports. |
+| **Manager** | Only the employees, activity and reports of their own department. |
+| **CEO** | Every department and the whole organisation, side by side. |
 
-The matrix lives in `src/lib/roles.ts` and is enforced in every page
-(`requirePermission`) and API handler (`requireApiUser`).
+The public pages (`/`, `/about`, `/how-it-works`) are open to everyone.
 
 ---
 
-## Device integration
+## Dashboard tour
 
-Point the ESP32 firmware at this server. Both endpoints require the
-`x-device-token` header to equal `DEVICE_INGEST_TOKEN`. If the variable is unset,
-writes are refused rather than accepted anonymously.
-
-**Event** — `POST /api/device/event`
-
-```json
-{
-  "type": "check_in",
-  "employee": "Abobakr",
-  "time": "2026-11-18T09:14:03",
-  "session_seconds": 312,
-  "device_uid": "ESP32-CAM-1"
-}
-```
-
-`check_in` writes an open `Active` interval; `check_out` writes a closed `Away`
-interval whose start time is `time - session_seconds`.
-
-**Telemetry** — `POST /api/device/telemetry`
-
-```json
-{
-  "device_uid": "ESP32-CAM-1",
-  "present": true,
-  "distance_cm": 84.5,
-  "pir": true,
-  "session": "00:05:12"
-}
-```
-
-In the firmware, change:
-
-```cpp
-const char *AI_EVENT_URL = "http://<server-ip>:3100/api/device/event";
-```
-
-and add the header in `sendEvent()`:
-
-```cpp
-http.addHeader("x-device-token", "your-token-here");
-```
-
-### Serving over HTTP vs HTTPS
-
-`next start` serves plain HTTP, and the firmware above posts to an HTTP LAN
-address. The session cookie is therefore only marked `Secure` when the request
-actually arrived over TLS — detected from `x-forwarded-proto`, or forced with
-`WAVE_COOKIE_SECURE`.
-
-| Deployment | Setting |
+| Page | What it answers |
 | --- | --- |
-| `http://localhost:3100` (development) | nothing to do |
-| `http://<lan-ip>:3100` (camera on the LAN) | nothing to do; cookie is not `Secure` |
-| Behind nginx/Caddy terminating TLS | set `WAVE_COOKIE_SECURE=true` |
+| **Overview** | Headline counts plus a plain-language reading of the selected range. |
+| **Employees** | Directory with per-person activity for the chosen dates. |
+| **Activity monitoring** | The raw recorded timeline, filterable by person and state. |
+| **Analytics** | Trends, distribution, hour-of-day concentration, department comparison. |
+| **Data analysis** | Dataset profile, weekday patterns, session buckets, data-quality checks. |
+| **Reports** | CSV and PDF exports that respect the same access rules as the dashboard. |
+| **Devices** | Workstation status and last contact. |
+| **Settings** | Your profile: name, email and password. |
+| **Audit log** | Administrative actions and who performed them. |
 
-If the dashboard is reachable by other people over an untrusted network, put it
-behind TLS. Without it the session token travels in cleartext, and no cookie
-flag can fix that.
-
----
-
-## Architecture notes
-
-- **Server-rendered aggregates.** Every dashboard figure is a SQL aggregate
-  computed per request. There is no cached copy that can drift from the record.
-- **Interval storage.** One row per state change, not per frame, so table size
-  tracks behaviour rather than frame rate.
-- **Parameterised queries only.** No string interpolation of user input into SQL.
-- **Identity gating.** Name fields are withheld server-side for roles without
-  `identity:read`; the browser never receives data it may not display.
-- **Audit trail.** Sign-ins, failed attempts, CRUD operations and every report
-  export append to `audit_log`.
-- **Bounded exports.** Report queries cap at 20,000 rows and report truncation
-  explicitly rather than silently returning partial data.
+Every date range is written to the URL, so a view can be bookmarked or shared.
 
 ---
 
-## Verification
+## Scripts
 
-```bash
-npm run typecheck   # strict TypeScript, zero errors
-npm run build       # production compile
+| Command | Purpose |
+| --- | --- |
+| `npm run dev` | Development server on port 3100. |
+| `npm run build` / `npm start` | Production build and server. |
+| `npm run typecheck` | TypeScript, no emit. |
+| `npm run lint` | ESLint with zero warnings allowed. |
+| `npm run db:setup` | Apply `scripts/migrate.sql` (additive, idempotent). |
+| `npm run db:activity` | Regenerate realistic activity (`--days 90`, `--dry-run`). |
+| `npm run db:demo` | A separate demo employee set (`--purge` to remove). |
+| `npm run db:users` | Create the administrator and analyst accounts. |
+| `npm run db:rbac` | One account per employee, one manager per department. |
+
+### About the activity data
+
+`scripts/seed-activity.mjs` models a normal office day: one arrival and
+departure, focused work in short stretches, brief glances away, short absences,
+plus lunch and meetings with no records at all. It writes roughly **4–5 hours of
+recorded Active time per person per working day**, with Not Looking at Screen
+around 7% and Away under 2%, and it only touches employees that already exist.
+
+Every interval is written with `end_time = start_time + duration_seconds`
+exactly and no overlaps, so the numbers on the dashboard reconcile.
+
+---
+
+## Project layout
+
+```
+src/
+  app/
+    (marketing)/        public pages: landing, about, how it works
+    dashboard/          role-scoped dashboard pages
+    api/                auth, employees, devices, reports, settings, ingest
+    signin/             sign-in page and form
+  components/
+    marketing/          site navigation, footer, dashboard preview
+    dashboard/          sidebar, topbar, tables, filters, forms
+    ui/                 buttons, cards, charts, icons, toasts
+  lib/
+    queries/            parameterised SQL, one module per surface
+    roles.ts            permission matrix and data-scope resolution
+    guard.ts            server-side permission enforcement
+    range.ts            date-range parsing and validation
+scripts/                migration and seeding utilities
 ```
 
-Functional verification (auth, RBAC, exports, ingest) is described in
-`docs/VERIFICATION.md`.
+---
+
+## Troubleshooting
+
+**`Error: connect ECONNREFUSED 127.0.0.1:3306`**
+MySQL is not running, or `DB_HOST` / `DB_PORT` in `.env.local` are wrong.
+
+**`ER_NOT_SUPPORTED_AUTH_MODE`**
+Use a MySQL 8 user; the driver does not support the old `mysql_native_password`
+handshake for some servers. Create the user with
+`CREATE USER ... IDENTIFIED WITH caching_sha2_password BY '...'`.
+
+**The dashboard shows no activity**
+Run `npm run db:activity`. If employees exist but have no workstation, the
+script reports exactly which rows are missing one.
+
+**Port 3100 already in use**
+```bash
+npx next dev -p 3101
+```
+
+**Signed in but every page says forbidden**
+Your account has no linked employee or department. Re-run
+`npm run db:rbac` so the manager and employee accounts get their links.
+
+---
+
+## Security notes
+
+- Sessions are signed JWTs in HttpOnly, SameSite cookies.
+- All authorisation decisions are made on the server from the session; the
+  client never supplies its own role or scope.
+- Passwords are stored as bcrypt hashes. Login attempts are rate-limited and
+  accounts lock after repeated failures.
+- `.env.local` and the generated credential files are git-ignored. Never commit
+  them.
+
+---
+
+## License
+
+Educational and internal project. Contains no third-party personal data;
+the demo dataset is generated locally.

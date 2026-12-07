@@ -76,7 +76,7 @@ export default async function MonitoringPage({
       <PageHeader
         eyebrow="Timeline"
         title="Activity monitoring"
-        description="Every recorded interval, filterable by person, department, classification and date. Times are shown in the organisation timezone."
+        description="Every recorded activity, filterable by person, department, activity state and date. Times use your organisation timezone."
         actions={<RangeFilter basePath="/dashboard/monitoring" current={range} />}
       />
 
@@ -100,7 +100,7 @@ export default async function MonitoringPage({
               return (
                 <li key={session.eventId} className="flex flex-wrap items-center gap-3 px-5 py-3">
                   <span className="live-dot h-2 w-2 rounded-full bg-cyan-500" />
-                  <span className="text-[12.5px] font-semibold text-navy-900">
+                  <span className="text-[12.5px] font-semibold text-primary">
                     {canSeeIdentity ? (
                       <Link
                         href={`/dashboard/employees/${session.employeeId}`}
@@ -130,8 +130,8 @@ export default async function MonitoringPage({
       <Card>
         <CardHeader
           icon="chart"
-          title="Recorded volume"
-          description="Events per day across the filtered selection"
+          title="Activity volume"
+          description="Activity per day across the filtered selection"
         />
         <div className="px-5 pb-5 pt-4">
           {history.daily.some((d) => d.events > 0) ? (
@@ -146,8 +146,8 @@ export default async function MonitoringPage({
       <Card className="overflow-hidden">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line px-4 py-3">
           <div className="flex items-center gap-2">
-            <Icon name="list" size={16} className="text-navy-700" />
-            <h2 className="text-[13.5px] font-semibold text-navy-900">Activity timeline</h2>
+            <Icon name="list" size={16} className="text-secondary" />
+            <h2 className="text-[13.5px] font-semibold text-primary">Activity timeline</h2>
             <Badge tone="navy">{history.total}</Badge>
           </div>
           <MonitoringFilters
@@ -176,7 +176,7 @@ export default async function MonitoringPage({
           <EmptyState
             icon="activity"
             title="No events match these filters"
-            description="Try a wider date range or clear the employee and classification filters."
+            description="Try a wider date range or clear the employee and activity filters."
           />
         ) : (
           <>
@@ -201,7 +201,7 @@ export default async function MonitoringPage({
                           {canSeeIdentity ? (
                             <Link
                               href={`/dashboard/employees/${event.employeeId}`}
-                              className="text-[12px] font-medium text-navy-900 hover:text-cyan-700 hover:underline"
+                              className="text-[12px] font-medium text-primary hover:text-cyan-700 hover:underline"
                             >
                               {event.employee}
                             </Link>
@@ -234,7 +234,7 @@ export default async function MonitoringPage({
                         <td className="whitespace-nowrap px-4 py-2.5 text-[11px] text-ink-500">
                           {event.camera}
                         </td>
-                        <td className="whitespace-nowrap px-4 py-2.5 text-right text-[11px] tabular-nums text-navy-900">
+                        <td className="whitespace-nowrap px-4 py-2.5 text-right text-[11px] tabular-nums text-primary">
                           {event.endTime ? formatDuration(event.durationSeconds) : "—"}
                         </td>
                       </tr>
@@ -253,7 +253,7 @@ export default async function MonitoringPage({
                 {page > 1 ? (
                   <Link
                     href={pageHref(page - 1)}
-                    className="inline-flex h-7 items-center gap-1 rounded-md border border-line px-2 text-[11px] font-medium text-ink-700 hover:border-navy-300"
+                    className="inline-flex h-7 items-center gap-1 rounded-md border border-line px-2 text-[11px] font-medium text-ink-700 hover:border-ink-300"
                   >
                     <Icon name="chevron-right" size={11} className="rotate-180" />
                     Prev
@@ -270,7 +270,7 @@ export default async function MonitoringPage({
                 {page < totalPages ? (
                   <Link
                     href={pageHref(page + 1)}
-                    className="inline-flex h-7 items-center gap-1 rounded-md border border-line px-2 text-[11px] font-medium text-ink-700 hover:border-navy-300"
+                    className="inline-flex h-7 items-center gap-1 rounded-md border border-line px-2 text-[11px] font-medium text-ink-700 hover:border-ink-300"
                   >
                     Next
                     <Icon name="chevron-right" size={11} />
@@ -288,7 +288,7 @@ export default async function MonitoringPage({
       </Card>
 
       <p className="text-center text-[11px] text-ink-500">
-        Classifications are informational observations recorded by the vision service.
+        Activity states are informational observations recorded by your workstations.
       </p>
     </div>
   );

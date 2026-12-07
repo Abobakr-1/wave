@@ -280,21 +280,4 @@ export function Icon({
   );
 }
 
-/** Product mark: the WAVE waveform inside a navy tile. */
-export function WaveMark({
-  size = 34,
-  className = "",
-}: {
-  size?: number;
-  className?: string;
-}) {
-  return (
-    <span
-      className={`inline-grid place-items-center rounded-[10px] bg-navy-900 text-cyan-300 ${className}`}
-      style={{ width: size, height: size }}
-      aria-hidden="true"
-    >
-      <Icon name="wave" size={Math.round(size * 0.62)} strokeWidth={2} />
-    </span>
-  );
-}
+/** Product mark: the WAVE artwork. See `@/components/ui/Logo`. */

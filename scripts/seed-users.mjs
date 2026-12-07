@@ -5,14 +5,17 @@ import fs from "node:fs";
 import path from "node:path";
 
 /**
- * Provision the three WAVE roles with strong random passwords.
+ * Provision the organisation-wide accounts with strong random passwords.
  * Credentials are written to wave-admin-credentials.txt (gitignored) and
  * printed once, so they are never hard-coded in the repository.
+ *
+ * Only the whole-workspace roles live here. Individual Employee and Department
+ * Manager accounts are linked to a specific person or department and are
+ * created by scripts/seed-rbac.mjs instead (npm run db:rbac).
  */
 const DEMO_USERS = [
   { username: "admin", fullName: "System Administrator", role: "admin" },
   { username: "analyst", fullName: "Operations Analyst", role: "analyst" },
-  { username: "viewer", fullName: "Read-only Viewer", role: "viewer" },
 ];
 
 function strongPassword() {

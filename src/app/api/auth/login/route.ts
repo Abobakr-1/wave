@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { verifyCredentials, createSession, clientIp } from "@/lib/auth";
+import { homeFor } from "@/lib/roles";
 import { recordAudit } from "@/lib/audit";
 import { fail, ok, handleApiError } from "@/lib/http";
 
@@ -65,7 +66,7 @@ export async function POST(request: Request) {
     return ok({
       user: result.user,
       mustChangePassword: result.mustChangePassword,
-      redirect: "/dashboard",
+      redirect: homeFor(result.user.role),
     });
   } catch (error) {
     return handleApiError(error);

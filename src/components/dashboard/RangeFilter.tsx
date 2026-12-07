@@ -56,7 +56,7 @@ export function RangeFilter({
       <div
         role="group"
         aria-label="Date range"
-        className="flex items-center gap-0.5 rounded-lg border border-line bg-white p-0.5"
+        className="flex items-center gap-0.5 rounded-lg border border-line bg-surface p-0.5"
       >
         {PRESETS.map((preset) => {
           const active = current.preset === preset.value;
@@ -70,7 +70,7 @@ export function RangeFilter({
                 "rounded-[6px] px-2.5 py-1.5 text-[11.5px] font-medium transition-colors",
                 active
                   ? "bg-navy-900 text-white"
-                  : "text-ink-500 hover:bg-navy-50 hover:text-navy-900",
+                  : "text-ink-500 hover:bg-tint hover:text-primary",
               )}
             >
               {preset.label}
@@ -79,7 +79,7 @@ export function RangeFilter({
         })}
       </div>
 
-      <div className="flex items-center gap-1.5 rounded-lg border border-line bg-white px-2 py-1">
+      <div className="flex items-center gap-1.5 rounded-lg border border-line bg-surface px-2 py-1">
         <Icon name="clock" size={13} className="shrink-0 text-ink-500" />
         <label htmlFor="range-from" className="sr-only">
           From date
@@ -90,7 +90,7 @@ export function RangeFilter({
           value={current.from}
           max={current.to}
           onChange={(e) => navigate({ preset: "custom", from: e.target.value })}
-          className="w-[112px] bg-transparent text-[11.5px] text-navy-900 focus:outline-none"
+          className="w-[112px] bg-transparent text-[11.5px] text-primary focus:outline-none"
         />
         <span className="text-ink-500">–</span>
         <label htmlFor="range-to" className="sr-only">
@@ -102,7 +102,7 @@ export function RangeFilter({
           value={current.to}
           min={current.from}
           onChange={(e) => navigate({ preset: "custom", to: e.target.value })}
-          className="w-[112px] bg-transparent text-[11.5px] text-navy-900 focus:outline-none"
+          className="w-[112px] bg-transparent text-[11.5px] text-primary focus:outline-none"
         />
       </div>
 
@@ -114,7 +114,7 @@ export function RangeFilter({
         }}
         disabled={pending}
         aria-label="Refresh data"
-        className="grid h-8 w-8 place-items-center rounded-lg border border-line bg-white text-ink-500 transition-colors hover:border-navy-300 hover:text-navy-900 disabled:opacity-50"
+        className="grid h-8 w-8 place-items-center rounded-lg border border-line bg-surface text-ink-500 transition-colors hover:border-ink-300 hover:text-primary disabled:opacity-50"
       >
         <Icon name="refresh" size={14} className={pending ? "animate-spin" : ""} />
       </button>

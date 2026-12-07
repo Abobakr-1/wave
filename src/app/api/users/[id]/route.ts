@@ -4,6 +4,7 @@ import { recordAudit } from "@/lib/audit";
 import { clientIp, hashPassword } from "@/lib/auth";
 import { fail, ok, handleApiError, parseId } from "@/lib/http";
 import { ROLES } from "@/lib/roles";
+import { listDepartments } from "@/lib/queries/employees";
 import {
   getUser, updateUser, setUserPassword, setUserActive, deleteUser, adminCount,
 } from "@/lib/queries/users";
@@ -16,6 +17,7 @@ const UpdateBody = z.object({
   role: z.enum(ROLES).optional(),
   isActive: z.boolean().optional(),
   employeeId: z.number().int().positive().nullable().optional(),
+  departmentId: z.number().int().positive().nullable().optional(),
 });
 
 export async function PATCH(
@@ -58,6 +60,19 @@ export async function PATCH(
       return fail(409, "self_deactivate", "You cannot deactivate your own account.");
     }
 
+    const nextRole = data.role ?? (target.role as (typeof ROLES)[number]);
+    // A manager must always reference a real department, and changing the
+    // department is how a manager is moved — never granted wider access.
+    if (nextRole === "manager") {
+      const nextDept = data.departmentId !== undefined ? data.departmentId : target.departmentId;
+      if (!nextDept) {
+        return fail(400, "manager_department_required", "Select the department this manager oversees.");
+      }
+      const departments = await listDepartments();
+      if (!departments.some((d) => d.departmentId === nextDept)) {
+        return fail(400, "invalid_department", "That department does not exist.");
+      }
+    }
     if (data.isActive !== undefined && data.role === undefined) {
       await setUserActive(id, data.isActive);
     } else {
@@ -67,6 +82,12 @@ export async function PATCH(
         role: data.role ?? (target.role as (typeof ROLES)[number]),
         isActive: data.isActive ?? target.isActive,
         employeeId: data.employeeId !== undefined ? data.employeeId : target.employeeId,
+        departmentId:
+          nextRole === "manager"
+            ? data.departmentId !== undefined
+              ? data.departmentId
+              : target.departmentId
+            : null,
       });
     }
 

@@ -186,7 +186,7 @@ export function activityTone(name: string): {
 const ROLE_WORDS = new Set([
   'system', 'admin', 'administrator', 'operations', 'operation', 'super',
   'superuser', 'root', 'user', 'account', 'default', 'primary', 'readonly',
-  'read-only', 'read', 'only', 'test', 'demo', 'main', 'office', 'viewer',
+  'read-only', 'read', 'only', 'test', 'demo', 'main', 'office', 'employee',
   'analyst', 'operator', 'staff', 'team', 'support', 'manager',
 ]);
 

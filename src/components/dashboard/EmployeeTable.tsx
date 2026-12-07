@@ -74,7 +74,7 @@ export function EmployeeTable({
             onChange={(e) => setTerm(e.target.value)}
             placeholder="Search name, email or job title…"
             aria-label="Search employees"
-            className="h-9 w-full rounded-lg border border-line bg-white pl-9 pr-3 text-[12.5px] text-navy-900 placeholder:text-slate-400 hover:border-navy-300 focus:border-cyan-600 focus:outline-none focus:ring-4 focus:ring-cyan-600/10"
+            className="h-9 w-full rounded-lg border border-line bg-surface pl-9 pr-3 text-[12.5px] text-primary placeholder:text-ink-400 hover:border-ink-300 focus:border-cyan-600 focus:outline-none focus:ring-4 focus:ring-cyan-600/10"
           />
         </div>
 
@@ -83,7 +83,7 @@ export function EmployeeTable({
           id="filter-dept"
           value={activeFilters.department}
           onChange={(e) => setParam("dept", e.target.value)}
-          className="h-9 rounded-lg border border-line bg-white px-2.5 text-[12px] text-navy-900 hover:border-navy-300 focus:border-cyan-600 focus:outline-none"
+          className="h-9 rounded-lg border border-line bg-surface px-2.5 text-[12px] text-primary hover:border-ink-300 focus:border-cyan-600 focus:outline-none"
         >
           <option value="">All departments</option>
           {departments.map((d) => (
@@ -98,7 +98,7 @@ export function EmployeeTable({
           id="filter-status"
           value={activeFilters.status}
           onChange={(e) => setParam("status", e.target.value)}
-          className="h-9 rounded-lg border border-line bg-white px-2.5 text-[12px] text-navy-900 hover:border-navy-300 focus:border-cyan-600 focus:outline-none"
+          className="h-9 rounded-lg border border-line bg-surface px-2.5 text-[12px] text-primary hover:border-ink-300 focus:border-cyan-600 focus:outline-none"
         >
           <option value="">Any status</option>
           <option value="active">Active</option>
@@ -110,7 +110,7 @@ export function EmployeeTable({
           id="filter-sort"
           value={activeFilters.sort}
           onChange={(e) => setParam("sort", e.target.value)}
-          className="h-9 rounded-lg border border-line bg-white px-2.5 text-[12px] text-navy-900 hover:border-navy-300 focus:border-cyan-600 focus:outline-none"
+          className="h-9 rounded-lg border border-line bg-surface px-2.5 text-[12px] text-primary hover:border-ink-300 focus:border-cyan-600 focus:outline-none"
         >
           {SORTS.map((s) => (
             <option key={s.value} value={s.value}>{s.label}</option>
@@ -139,7 +139,7 @@ export function EmployeeTable({
             <Icon name="users" size={20} />
           </span>
           <div>
-            <p className="text-sm font-semibold text-navy-900">No employees match</p>
+            <p className="text-sm font-semibold text-primary">No employees match</p>
             <p className="mx-auto mt-1 max-w-sm text-[13px] text-ink-500">
               {activeFilters.search || activeFilters.department || activeFilters.status
                 ? "Try clearing the filters or searching for a different term."
@@ -164,7 +164,7 @@ export function EmployeeTable({
               <tr className="border-b border-line bg-canvas">
                 <th scope="col" className="px-4 py-2.5 text-[10.5px] font-semibold uppercase tracking-wide text-ink-500">Employee</th>
                 <th scope="col" className="px-4 py-2.5 text-[10.5px] font-semibold uppercase tracking-wide text-ink-500">Department</th>
-                <th scope="col" className="px-4 py-2.5 text-[10.5px] font-semibold uppercase tracking-wide text-ink-500">Devices</th>
+                <th scope="col" className="px-4 py-2.5 text-[10.5px] font-semibold uppercase tracking-wide text-ink-500">Workstations</th>
                 <th scope="col" className="px-4 py-2.5 text-right text-[10.5px] font-semibold uppercase tracking-wide text-ink-500">Activities</th>
                 <th scope="col" className="px-4 py-2.5 text-[10.5px] font-semibold uppercase tracking-wide text-ink-500">Status</th>
                 <th scope="col" className="px-4 py-2.5 text-right text-[10.5px] font-semibold uppercase tracking-wide text-ink-500">
@@ -177,14 +177,14 @@ export function EmployeeTable({
                 <tr key={employee.employeeId} className="group hover:bg-canvas/70">
                   <td className="px-4 py-3">
                     <div className="flex items-center gap-2.5">
-                      <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-navy-50 text-[10.5px] font-semibold text-navy-700 ring-1 ring-inset ring-navy-100">
+                      <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-tint text-[10.5px] font-semibold text-secondary ring-1 ring-inset ring-line">
                         {initials(canSeeIdentity ? employee.fullName : `Employee ${employee.employeeId}`)}
                       </span>
                       <div className="min-w-0">
                         {canSeeIdentity ? (
                           <Link
                             href={`/dashboard/employees/${employee.employeeId}`}
-                            className="block truncate text-[12.5px] font-semibold text-navy-900 hover:text-cyan-700 hover:underline"
+                            className="block truncate text-[12.5px] font-semibold text-primary hover:text-cyan-700 hover:underline"
                           >
                             {employee.fullName}
                           </Link>
@@ -205,14 +205,14 @@ export function EmployeeTable({
                     <span className={cn(
                       "inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10.5px] font-medium ring-1 ring-inset",
                       employee.cameras > 0
-                        ? "bg-navy-50 text-navy-700 ring-navy-200"
+                        ? "bg-tint text-secondary ring-line"
                         : "bg-slate-100 text-slate-500 ring-slate-200",
                     )}>
                       <Icon name="camera" size={10} />
                       {employee.cameras}
                     </span>
                   </td>
-                  <td className="px-4 py-3 text-right text-[12px] tabular-nums text-navy-900">
+                  <td className="px-4 py-3 text-right text-[12px] tabular-nums text-primary">
                     {employee.eventsInRange}
                   </td>
                   <td className="px-4 py-3">
@@ -231,7 +231,7 @@ export function EmployeeTable({
                       <Link
                         href={`/dashboard/employees/${employee.employeeId}`}
                         aria-label={`View ${canSeeIdentity ? employee.fullName : `employee ${employee.employeeId}`}`}
-                        className="grid h-7 w-7 place-items-center rounded-md text-ink-500 hover:bg-navy-50 hover:text-navy-900"
+                        className="grid h-7 w-7 place-items-center rounded-md text-ink-500 hover:bg-tint hover:text-primary"
                       >
                         <Icon name="chevron-right" size={14} />
                       </Link>
@@ -240,7 +240,7 @@ export function EmployeeTable({
                           type="button"
                           onClick={() => onEdit(employee)}
                           aria-label={`Edit ${canSeeIdentity ? employee.fullName : `employee ${employee.employeeId}`}`}
-                          className="grid h-7 w-7 place-items-center rounded-md text-ink-500 hover:bg-navy-50 hover:text-navy-900"
+                          className="grid h-7 w-7 place-items-center rounded-md text-ink-500 hover:bg-tint hover:text-primary"
                         >
                           <Icon name="edit" size={13} />
                         </button>

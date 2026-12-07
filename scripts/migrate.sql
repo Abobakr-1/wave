@@ -7,6 +7,7 @@ USE employee_monitoring;
 DROP PROCEDURE IF EXISTS wave_add_column;
 DROP PROCEDURE IF EXISTS wave_add_index;
 DROP PROCEDURE IF EXISTS wave_add_unique;
+DROP PROCEDURE IF EXISTS wave_add_fk;
 
 DELIMITER $$
 
@@ -42,6 +43,20 @@ BEGIN
     WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = p_table AND INDEX_NAME = p_index
   ) THEN
     SET @ddl = CONCAT('ALTER TABLE `', p_table, '` ADD UNIQUE KEY `', p_index, '` (', p_columns, ')');
+    PREPARE stmt FROM @ddl; EXECUTE stmt; DEALLOCATE PREPARE stmt;
+  END IF;
+END$$
+
+-- Add a foreign key only when no constraint of that name already exists.
+CREATE PROCEDURE wave_add_fk(
+  IN p_table VARCHAR(64), IN p_name VARCHAR(64), IN p_definition TEXT)
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM information_schema.TABLE_CONSTRAINTS
+    WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = p_table
+      AND CONSTRAINT_NAME = p_name AND CONSTRAINT_TYPE = 'FOREIGN KEY'
+  ) THEN
+    SET @ddl = CONCAT('ALTER TABLE `', p_table, '` ADD CONSTRAINT `', p_name, '` ', p_definition);
     PREPARE stmt FROM @ddl; EXECUTE stmt; DEALLOCATE PREPARE stmt;
   END IF;
 END$$
@@ -128,6 +143,26 @@ VALUES
   ('privacy_frame_capture', 'false')
 ON DUPLICATE KEY UPDATE setting_key = setting_key;
 
+-- 6. Role-based access control: individual employee and manager accounts.
+--    Additive and idempotent. No existing row, column or constraint is removed.
+--
+--    a) Rename the placeholder "viewer" role to "employee". The role key is
+--       stored in user_account.role, so the data must move with the code.
+UPDATE user_account SET role = 'employee' WHERE role = 'viewer';
+
+--    b) A manager is linked to exactly one department. The column lives on the
+--       existing user_account table (no parallel "manager" table), so the same
+--       employee record and the same login are reused rather than duplicated.
+CALL wave_add_column('user_account','dep_ID','INT NULL AFTER emp_ID');
+--       At most one manager per department; NULLs are unconstrained, so other
+--       accounts added later never collide on this index.
+CALL wave_add_unique('user_account','uq_user_account_dep','dep_ID');
+--       Deleting a department unlinks its manager instead of cascading.
+CALL wave_add_fk(
+  'user_account','fk_user_account_department',
+  'FOREIGN KEY (`dep_ID`) REFERENCES `department` (`dep_ID`) ON DELETE SET NULL ON UPDATE CASCADE');
+
 DROP PROCEDURE IF EXISTS wave_add_column;
 DROP PROCEDURE IF EXISTS wave_add_index;
 DROP PROCEDURE IF EXISTS wave_add_unique;
+DROP PROCEDURE IF EXISTS wave_add_fk;

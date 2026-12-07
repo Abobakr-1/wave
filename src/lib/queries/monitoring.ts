@@ -1,6 +1,8 @@
 import "server-only";
 import { query, queryOne, type RowDataPacket } from "../db";
 import { eachDay, sqlRange, type DateRange } from "../range";
+import { scopeClause } from "../scope";
+import type { Scope } from "../roles";
 
 export type HistoryEvent = {
   eventId: number;
@@ -24,6 +26,8 @@ export type HistoryFilters = {
   limit?: number;
   offset?: number;
   daily?: boolean;
+  /** Row-level scope resolved from the session. Omitted = unrestricted. */
+  scope?: Scope;
 };
 
 /** Paginated activity history with server-side filtering. */
@@ -52,6 +56,11 @@ export async function getActivityHistory(
   }
   if (filters.openOnly) {
     where.push("e.end_time IS NULL");
+  }
+  if (filters.scope) {
+    const sc = scopeClause(filters.scope, { empId: "e.emp_ID", depId: "em.dep_ID" });
+    where.push(sc.clause);
+    params.push(...sc.params);
   }
 
   const limit = Math.min(Math.max(filters.limit ?? 50, 1), 500);
@@ -203,7 +212,8 @@ export async function getEmployeeActivitySummary(
 }
 
 /** Count of currently open sessions (a person detected right now). */
-export async function getOpenSessions(): Promise<HistoryEvent[]> {
+export async function getOpenSessions(scope?: Scope): Promise<HistoryEvent[]> {
+  const sc = scope ? scopeClause(scope, { empId: "e.emp_ID", depId: "em.dep_ID" }) : null;
   const rows = await query<
     RowDataPacket & {
       eventId: number;
@@ -226,8 +236,10 @@ export async function getOpenSessions(): Promise<HistoryEvent[]> {
        LEFT JOIN department d ON d.dep_ID = em.dep_ID
       WHERE e.end_time IS NULL
         AND e.start_time >= DATE_SUB(NOW(), INTERVAL 10 MINUTE)
+        AND ${sc ? sc.clause : "1 = 1"}
       ORDER BY e.start_time DESC
       LIMIT 20`,
+    sc?.params ?? [],
   );
 
   return rows.map((row) => ({

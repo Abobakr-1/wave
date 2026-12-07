@@ -95,7 +95,7 @@ export function ReportActions({
           id="rep-emp"
           value={current.employee}
           onChange={(e) => set("emp", e.target.value)}
-          className="h-9 min-w-[150px] rounded-lg border border-line bg-white px-2.5 text-[12px] text-navy-900 hover:border-navy-300 focus:border-cyan-600 focus:outline-none"
+          className="h-9 min-w-[150px] rounded-lg border border-line bg-surface px-2.5 text-[12px] text-primary hover:border-ink-300 focus:border-cyan-600 focus:outline-none"
         >
           <option value="">All employees</option>
           {employees.map((o) => (
@@ -112,7 +112,7 @@ export function ReportActions({
           id="rep-dept"
           value={current.department}
           onChange={(e) => set("dept", e.target.value)}
-          className="h-9 min-w-[140px] rounded-lg border border-line bg-white px-2.5 text-[12px] text-navy-900 hover:border-navy-300 focus:border-cyan-600 focus:outline-none"
+          className="h-9 min-w-[140px] rounded-lg border border-line bg-surface px-2.5 text-[12px] text-primary hover:border-ink-300 focus:border-cyan-600 focus:outline-none"
         >
           <option value="">All departments</option>
           {departments.map((o) => (
@@ -129,7 +129,7 @@ export function ReportActions({
           id="rep-act"
           value={current.activity}
           onChange={(e) => set("activity", e.target.value)}
-          className="h-9 min-w-[150px] rounded-lg border border-line bg-white px-2.5 text-[12px] text-navy-900 hover:border-navy-300 focus:border-cyan-600 focus:outline-none"
+          className="h-9 min-w-[150px] rounded-lg border border-line bg-surface px-2.5 text-[12px] text-primary hover:border-ink-300 focus:border-cyan-600 focus:outline-none"
         >
           <option value="">All classifications</option>
           {activities.map((o) => (
@@ -148,7 +148,7 @@ export function ReportActions({
             params.delete("activity");
             startTransition(() => router.push(`/dashboard/reports?${params.toString()}`));
           }}
-          className="inline-flex h-9 items-center gap-1 rounded-lg px-2 text-[11.5px] text-ink-500 hover:text-navy-900"
+          className="inline-flex h-9 items-center gap-1 rounded-lg px-2 text-[11.5px] text-ink-500 hover:text-primary"
         >
           <Icon name="close" size={12} />
           Clear
@@ -183,7 +183,7 @@ export function ReportActions({
         ) : (
           <span className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-slate-100 px-2.5 text-[11px] text-slate-500">
             <Icon name="lock" size={12} />
-            Export requires Analyst access
+            Export is not available for your role
           </span>
         )}
         {pending && <span className="text-[11px] text-ink-500">Updating…</span>}

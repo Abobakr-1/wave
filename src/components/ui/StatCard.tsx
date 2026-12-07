@@ -4,6 +4,21 @@ import { Icon, type IconName } from "./Icon";
 import { formatNumber } from "@/lib/format";
 
 /**
+ * KPI values arrive either as a ready-made string or as a raw number. A
+ * computed figure such as "2416.4 hrs" still needs grouping, so plain numeric
+ * strings are formatted too while every other string (dates, "—", labels) is
+ * passed through untouched.
+ */
+function formatStatValue(value: number | string): string {
+  if (typeof value === "number") return formatNumber(value);
+  const numeric = /^-?\d+(\.\d+)?$/.test(value);
+  if (!numeric) return value;
+  const [whole, fraction] = value.split(".");
+  const grouped = new Intl.NumberFormat("en-US").format(Number(whole));
+  return fraction ? `${grouped}.${fraction}` : grouped;
+}
+
+/**
  * KPI tile. The sparkline is drawn from real per-day values passed by the
  * server component — no invented motion or placeholder data.
  */
@@ -29,22 +44,22 @@ export function StatCard({
   unavailable?: string;
 }) {
   const accent: Record<string, string> = {
-    navy: "bg-navy-50 text-navy-700",
+    navy: "bg-tint text-secondary",
     cyan: "bg-cyan-50 text-cyan-700",
     emerald: "bg-emerald-50 text-emerald-700",
     amber: "bg-amber-50 text-amber-700",
   };
 
   return (
-    <div className="card card-hover relative overflow-hidden p-5">
-      <div className="flex items-start justify-between gap-3">
+    <div className="card card-hover relative flex flex-col overflow-hidden p-5">
+      <div className="flex flex-1 items-start justify-between gap-3">
         <div className="min-w-0">
           <p className="truncate text-[12.5px] font-medium text-ink-500">{label}</p>
           {unavailable ? (
             <p className="mt-2 text-[13px] text-ink-500">{unavailable}</p>
           ) : (
-            <p className="stat-value mt-1.5 flex items-baseline gap-1 text-[28px] font-semibold leading-none text-navy-900">
-              {typeof value === "number" ? formatNumber(value) : value}
+            <p className="stat-value mt-1.5 flex items-baseline gap-1 text-[28px] font-semibold leading-none text-primary">
+              {formatStatValue(value)}
               {unit && (
                 <span className="text-[13px] font-medium text-ink-500">{unit}</span>
               )}
@@ -60,7 +75,7 @@ export function StatCard({
         <Sparkline values={spark} className="mt-4" tone={tone} />
       )}
 
-      <div className="mt-3 flex items-center gap-2">
+      <div className="mt-3 flex items-center gap-2 pt-1">
         {trend && (
           <span
             className={cn(
@@ -113,10 +128,10 @@ export function Sparkline({
     .join(" ");
   const area = `${line} L${width} ${height} L0 ${height} Z`;
   const stroke = {
-    navy: "#35497c", cyan: "#0891b2", emerald: "#059669", amber: "#d97706",
+    navy: "var(--chart-bar)", cyan: "var(--chart-line)", emerald: "#10b981", amber: "#f59e0b",
   }[tone];
   const fill = {
-    navy: "#e3e9f3", cyan: "#cffafe", emerald: "#d1fae5", amber: "#fef3c7",
+    navy: "var(--stat-fill-navy)", cyan: "var(--stat-fill-cyan)", emerald: "var(--stat-fill-emerald)", amber: "var(--stat-fill-amber)",
   }[tone];
 
   return (

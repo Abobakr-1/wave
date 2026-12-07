@@ -1,6 +1,8 @@
 import "server-only";
 import { query, queryOne, execute, type RowDataPacket } from "../db";
 import { sqlRange, type DateRange } from "../range";
+import { scopeClause } from "../scope";
+import type { Scope } from "../roles";
 
 export type EmployeeListItem = {
   employeeId: number;
@@ -23,6 +25,8 @@ export type EmployeeFilters = {
   departmentId?: number | null;
   status?: string | null;
   sort?: "name" | "activity" | "recent";
+  /** Row-level scope resolved from the session. Omitted = unrestricted. */
+  scope?: Scope;
 };
 
 /** Directory listing with real per-employee aggregates for the selected range. */
@@ -46,6 +50,11 @@ export async function listEmployees(
   if (filters.status) {
     where.push("em.status = ?");
     params.push(filters.status);
+  }
+  if (filters.scope) {
+    const sc = scopeClause(filters.scope, { empId: "em.emp_ID", depId: "em.dep_ID" });
+    where.push(sc.clause);
+    params.push(...sc.params);
   }
 
   const orderBy =
@@ -231,14 +240,20 @@ export async function getEmployee(employeeId: number): Promise<EmployeeDetail | 
 
 export type Department = { departmentId: number; name: string; description: string | null; employees: number };
 
-export async function listDepartments(): Promise<Department[]> {
+export async function listDepartments(scope?: Scope): Promise<Department[]> {
+  // A manager sees only their own department; other scopes see them all.
+  const only =
+    scope && scope.kind === "department" ? "WHERE d.dep_ID = ?" : "";
+  const params = scope && scope.kind === "department" ? [scope.departmentId] : [];
   const rows = await query<
     RowDataPacket & { departmentId: number; name: string; description: string | null; employees: number }
   >(
     `SELECT d.dep_ID AS departmentId, d.dep_name AS name, d.dep_description AS description,
             (SELECT COUNT(*) FROM employee e WHERE e.dep_ID = d.dep_ID) AS employees
        FROM department d
+       ${only}
       ORDER BY d.dep_name`,
+    params,
   );
   return rows.map((r) => ({
     departmentId: Number(r.departmentId),
@@ -347,4 +362,18 @@ export async function emailInUse(email: string, excludeId?: number): Promise<boo
     [email, excludeId ?? 0],
   );
   return Number(row?.n ?? 0) > 0;
+}
+/**
+ * Resolve a department id to its display name.
+ *
+ * Used where a report or PDF needs to name the department in prose. Returns
+ * null when the id does not exist, so callers can fall back rather than
+ * printing a bare id to the reader.
+ */
+export async function departmentName(departmentId: number): Promise<string | null> {
+  const row = await queryOne<RowDataPacket & { name: string }>(
+    `SELECT dep_name AS name FROM department WHERE dep_ID = ? LIMIT 1`,
+    [departmentId],
+  );
+  return row?.name ?? null;
 }

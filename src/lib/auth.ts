@@ -50,6 +50,8 @@ export type SessionUser = {
   fullName: string;
   role: Role;
   empId: number | null;
+  /** Department this account manages. Non-null only for the manager role. */
+  departmentId: number | null;
 };
 
 type UserRow = RowDataPacket & {
@@ -88,6 +90,7 @@ export async function createSession(user: SessionUser): Promise<void> {
     fullName: user.fullName,
     role: user.role,
     empId: user.empId,
+    depId: user.departmentId,
   })
     .setProtectedHeader({ alg: "HS256" })
     .setIssuedAt()
@@ -141,6 +144,7 @@ export async function getSession(): Promise<SessionUser | null> {
       fullName: typeof payload.fullName === "string" ? payload.fullName : payload.username,
       role,
       empId: typeof payload.empId === "number" ? payload.empId : null,
+      departmentId: typeof payload.depId === "number" ? payload.depId : null,
     };
   } catch {
     return null;
@@ -160,7 +164,7 @@ export async function verifyCredentials(
   password: string,
 ): Promise<LoginResult> {
   const row = await queryOne<UserRow>(
-    `SELECT user_ID, username, full_name, email, password_hash, role, emp_ID,
+    `SELECT user_ID, username, full_name, email, password_hash, role, emp_ID, dep_ID,
             is_active, must_change_pw, failed_logins, locked_until
        FROM user_account WHERE username = ? LIMIT 1`,
     [username],
@@ -227,6 +231,7 @@ export async function verifyCredentials(
       fullName: row.full_name || row.username,
       role: row.role,
       empId: row.emp_ID ?? null,
+      departmentId: row.dep_ID ?? null,
     },
   };
 }

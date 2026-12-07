@@ -49,12 +49,12 @@ export function EventList({
                   showEmployeeLink ? (
                     <Link
                       href={`/dashboard/employees/${event.employeeId}`}
-                      className="truncate text-[12.5px] font-semibold text-navy-900 hover:text-cyan-700 hover:underline"
+                      className="truncate text-[12.5px] font-semibold text-primary hover:text-cyan-700 hover:underline"
                     >
                       {event.employee}
                     </Link>
                   ) : (
-                    <span className="truncate text-[12.5px] font-semibold text-navy-900">
+                    <span className="truncate text-[12.5px] font-semibold text-primary">
                       {event.employee}
                     </span>
                   )

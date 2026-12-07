@@ -1,6 +1,8 @@
 import "server-only";
 import { query, type RowDataPacket } from "../db";
 import { sqlRange, type DateRange } from "../range";
+import { scopeClause } from "../scope";
+import type { Scope } from "../roles";
 
 export type ReportRow = {
   eventId: number;
@@ -18,6 +20,8 @@ export type ReportFilters = {
   employeeId?: number | null;
   departmentId?: number | null;
   activityTypeId?: number | null;
+  /** Row-level scope resolved from the session. Omitted = unrestricted. */
+  scope?: Scope;
 };
 
 const MAX_ROWS = 20_000;
@@ -44,6 +48,11 @@ export async function getReportRows(
   if (filters.activityTypeId) {
     where.push("e.activity_type_ID = ?");
     params.push(filters.activityTypeId);
+  }
+  if (filters.scope) {
+    const sc = scopeClause(filters.scope, { empId: "e.emp_ID", depId: "em.dep_ID" });
+    where.push(sc.clause);
+    params.push(...sc.params);
   }
 
   const rows = await query<
@@ -110,6 +119,11 @@ export async function getReportSummary(filters: ReportFilters) {
   if (filters.activityTypeId) {
     where.push("e.activity_type_ID = ?");
     params.push(filters.activityTypeId);
+  }
+  if (filters.scope) {
+    const sc = scopeClause(filters.scope, { empId: "e.emp_ID", depId: "em.dep_ID" });
+    where.push(sc.clause);
+    params.push(...sc.params);
   }
   const whereSql = where.join(" AND ");
 

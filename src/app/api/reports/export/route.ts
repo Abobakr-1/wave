@@ -1,9 +1,10 @@
-import { requireApiUser } from "@/lib/guard";
+import { requireApiScope } from "@/lib/guard";
 import { recordAudit } from "@/lib/audit";
 import { clientIp } from "@/lib/auth";
 import { fail, handleApiError } from "@/lib/http";
 import { parsePreset, resolveRange } from "@/lib/range";
 import { getReportRows, getReportSummary } from "@/lib/queries/reports";
+import { departmentName } from "@/lib/queries/employees";
 import { buildReportPdf } from "@/lib/pdf-report";
 
 export const dynamic = "force-dynamic";
@@ -18,7 +19,11 @@ function csvCell(value: string | number | null): string {
 
 export async function GET(request: Request) {
   try {
-    const user = await requireApiUser("reports:export");
+    // Any role that may read a report may also export it. The scope returned
+    // here still constrains which rows come back: an employee exports only
+    // their own records, a manager only their department's. The permission
+    // decides who may open the surface; the scope decides what they receive.
+    const { user, scope } = await requireApiScope(["reports:export", "reports:read", "department:read", "self:read"]);
     const url = new URL(request.url);
     const format = url.searchParams.get("format") === "pdf" ? "pdf" : "csv";
 
@@ -47,7 +52,9 @@ export async function GET(request: Request) {
       ? Number(url.searchParams.get("activity"))
       : null;
 
-    const filters = { range, employeeId, departmentId, activityTypeId };
+    // The scope is ANDed with any requested filter, so a crafted employee or
+    // department id can never widen the export beyond the caller's remit.
+    const filters = { range, employeeId, departmentId, activityTypeId, scope };
     const [{ rows, truncated }, summary] = await Promise.all([
       getReportRows(filters),
       getReportSummary(filters),
@@ -55,6 +62,20 @@ export async function GET(request: Request) {
 
     const ip = await clientIp();
     const filenameBase = `wave-activity-${range.from}-to-${range.to}`;
+
+    /**
+     * Who the PDF is written for. Resolved from the session scope, so a
+     * manager's briefing names their department and an employee's names them.
+     */
+    const resolveSubject = async (): Promise<string> => {
+      if (scope.kind === "self") return user.fullName;
+      if (scope.kind === "department") {
+        const name = await departmentName(scope.departmentId);
+        return name ?? "your department";
+      }
+      const filterName = departmentId ? await departmentName(departmentId) : null;
+      return filterName ?? "the workspace";
+    };
 
     if (format === "csv") {
       const header = [
@@ -109,6 +130,11 @@ export async function GET(request: Request) {
         activity: activityTypeId ? `Classification #${activityTypeId}` : undefined,
       },
       truncated,
+      // The narrative is written for the reader: an employee gets a personal
+      // briefing, a manager a departmental one. Wider roles see the workspace.
+      // The subject is resolved to a real name so the PDF never shows a bare id.
+      audience: scope.kind === "self" ? "employee" : "manager",
+      subject: await resolveSubject(),
     });
 
     await recordAudit({

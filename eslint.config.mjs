@@ -16,7 +16,15 @@ import tsPlugin from "@typescript-eslint/eslint-plugin";
  */
 export default [
   {
-    ignores: [".next/**", "node_modules/**", "out/**", "next-env.d.ts", "scripts/**"],
+    ignores: [
+      ".next/**",
+      "node_modules/**",
+      "out/**",
+      "next-env.d.ts",
+      "scripts/**",
+      // Throwaway scratch files (e.g. one-off CDP drivers) are not source.
+      "**/.tmp-*",
+    ],
   },
   js.configs.recommended,
   {

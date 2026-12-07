@@ -10,11 +10,11 @@ const VARIANTS: Record<Variant, string> = {
   primary:
     "bg-navy-900 text-white hover:bg-navy-800 active:bg-navy-950 shadow-sm border border-navy-900",
   secondary:
-    "bg-white text-navy-800 border border-line hover:border-navy-300 hover:bg-navy-50",
-  ghost: "bg-transparent text-ink-700 border border-transparent hover:bg-navy-50",
+    "bg-surface text-primary border border-line hover:border-ink-300 hover:bg-tint",
+  ghost: "bg-transparent text-ink-700 border border-transparent hover:bg-tint",
   danger:
     "bg-red-600 text-white border border-red-600 hover:bg-red-700 active:bg-red-800",
-  subtle: "bg-navy-50 text-navy-800 border border-navy-100 hover:bg-navy-100",
+  subtle: "bg-tint text-primary border border-navy-100 hover:bg-tint-strong",
 };
 
 const SIZES: Record<Size, string> = {

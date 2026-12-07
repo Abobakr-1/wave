@@ -1,6 +1,7 @@
 import "server-only";
 import { PDFDocument, StandardFonts, rgb } from "pdf-lib";
 import type { ReportRow } from "./queries/reports";
+import { composeNarrative, formatSpan, type NarrativeAudience } from "./report-narrative";
 import { DISPLAY_TIME_ZONE } from "./format";
 
 const NAVY = rgb(0.07, 0.11, 0.21);
@@ -38,21 +39,11 @@ function winAnsiSafe(value: string): string {
   return out.replace(/[^\x20-\x7E\xA0-\xFF]/g, "?");
 }
 
-type Summary = {
-  byActivity: Array<{ name: string; events: number; seconds: number }>;
-  byDepartment: Array<{ name: string; events: number; seconds: number }>;
-  totals: { events: number; seconds: number; employees: number; devices: number };
-};
+type Font = { widthOfTextAtSize(t: string, s: number): number };
 
 function duration(seconds: number | null): string {
-  if (seconds === null) return "—";
-  const s = Math.max(0, Math.round(seconds));
-  const h = Math.floor(s / 3600);
-  const m = Math.floor((s % 3600) / 60);
-  const sec = s % 60;
-  if (h > 0) return `${h}h ${String(m).padStart(2, "0")}m`;
-  if (m > 0) return `${m}m ${String(sec).padStart(2, "0")}s`;
-  return `${sec}s`;
+  if (seconds === null) return "in progress";
+  return formatSpan(seconds);
 }
 
 /**
@@ -72,42 +63,105 @@ function stamp(iso: string | null): string {
   return `${get("year")}-${get("month")}-${get("day")} ${get("hour")}:${get("minute")}`;
 }
 
-/** Truncate text to fit a width, measured with the embedded font. */
 function fit(
   text: string,
-  font: { widthOfTextAtSize(t: string, s: number): number },
+  font: Font,
   size: number,
   maxWidth: number,
 ): string {
   if (font.widthOfTextAtSize(text, size) <= maxWidth) return text;
   let out = text;
-  while (out.length > 1 && font.widthOfTextAtSize(`${out}…`, size) > maxWidth) {
+  while (out.length > 1 && font.widthOfTextAtSize(`${out}...`, size) > maxWidth) {
     out = out.slice(0, -1);
   }
-  return `${out}…`;
+  return `${out}...`;
+}
+
+/**
+ * Greedy word wrap. Returns the lines that fit in `maxWidth` at `size`.
+ * Long unbroken tokens are hard-split so a single word cannot overflow.
+ */
+function wrap(text: string, font: Font, size: number, maxWidth: number): string[] {
+  const words = winAnsiSafe(text).split(/\s+/).filter(Boolean);
+  const lines: string[] = [];
+  let current = "";
+
+  const push = () => {
+    if (current) lines.push(current);
+    current = "";
+  };
+
+  for (const word of words) {
+    const candidate = current ? `${current} ${word}` : word;
+    if (font.widthOfTextAtSize(candidate, size) <= maxWidth) {
+      current = candidate;
+      continue;
+    }
+    push();
+    // A single word wider than the column still has to be broken.
+    if (font.widthOfTextAtSize(word, size) > maxWidth) {
+      let chunk = "";
+      for (const ch of word) {
+        if (font.widthOfTextAtSize(chunk + ch, size) > maxWidth) {
+          lines.push(chunk);
+          chunk = ch;
+        } else {
+          chunk += ch;
+        }
+      }
+      current = chunk;
+    } else {
+      current = word;
+    }
+  }
+  push();
+  return lines.length > 0 ? lines : [""];
 }
 
 export async function buildReportPdf(params: {
   rows: ReportRow[];
-  summary: Summary;
+  summary: {
+    byActivity: Array<{ name: string; events: number; seconds: number }>;
+    byDepartment: Array<{ name: string; events: number; seconds: number }>;
+    totals: { events: number; seconds: number; employees: number; devices: number };
+  };
   rangeFrom: string;
   rangeTo: string;
   generatedBy: string;
   generatedAt: Date;
   filters: { employee?: string; department?: string; activity?: string };
   truncated: boolean;
+  audience?: NarrativeAudience;
+  subject?: string;
 }): Promise<Uint8Array> {
+  const audience: NarrativeAudience = params.audience ?? "manager";
+  const subject = params.subject ?? params.filters.department ?? "the workspace";
+
+  const narrative = composeNarrative({
+    audience,
+    subject,
+    rows: params.rows,
+    summary: params.summary,
+    rangeFrom: params.rangeFrom,
+    rangeTo: params.rangeTo,
+    generatedBy: params.generatedBy,
+    generatedAt: params.generatedAt,
+    truncated: params.truncated,
+    filters: params.filters,
+  });
+
   const doc = await PDFDocument.create();
   const regular = await doc.embedFont(StandardFonts.Helvetica);
   const bold = await doc.embedFont(StandardFonts.HelveticaBold);
+  const italic = await doc.embedFont(StandardFonts.HelveticaOblique);
 
-  doc.setTitle(`WAVE Activity Report ${params.rangeFrom} to ${params.rangeTo}`);
+  doc.setTitle(`${narrative.title} — ${params.rangeFrom} to ${params.rangeTo}`);
   doc.setAuthor("WAVE — Workplace Activity Vision & Evaluation");
   doc.setCreator("WAVE Dashboard");
-  doc.setSubject("Workplace activity report");
+  doc.setSubject(narrative.title);
 
   const A4: [number, number] = [595.28, 841.89];
-  const M = 44; // margin
+  const M = 56;
   const W = A4[0];
   const H = A4[1];
   const contentW = W - M * 2;
@@ -139,203 +193,206 @@ export async function buildReportPdf(params: {
     });
   };
 
+  const drawPageHeader = () => {
+    text("WAVE", M, y - 4, { size: 10, font: bold, color: NAVY });
+    const right = narrative.title;
+    text(right, W - M - regular.widthOfTextAtSize(winAnsiSafe(right), 8.5), y - 4, {
+      size: 8.5,
+      color: MUTED,
+    });
+    y -= 15;
+    rule(y, LINE);
+    y -= 22;
+  };
+
   const newPage = () => {
     page = doc.addPage(A4);
     y = H - M;
     drawPageHeader();
   };
 
-  const drawPageHeader = () => {
-    text("WAVE", M, y - 4, { size: 11, font: bold, color: NAVY });
-    text("Workplace Activity Report", W - M - bold.widthOfTextAtSize("Workplace Activity Report", 9), y - 4, {
-      size: 9,
-      color: MUTED,
-    });
-    y -= 16;
-    rule(y, CYAN);
-    y -= 18;
+  /** Ensure `needed` vertical space remains, else start a page. */
+  const need = (needed: number) => {
+    if (y - needed < M + 26) newPage();
   };
 
-  // ---- Cover / summary block -------------------------------------------
-  page.drawRectangle({ x: 0, y: H - 150, width: W, height: 150, color: NAVY });
-  text("WAVE", M, H - 62, { size: 22, font: bold, color: rgb(1, 1, 1) });
-  text("Workplace Activity Vision & Evaluation", M, H - 82, {
-    size: 10,
+  // ---- Cover band ------------------------------------------------------
+  page.drawRectangle({ x: 0, y: H - 178, width: W, height: 178, color: NAVY });
+  text("WAVE", M, H - 56, { size: 19, font: bold, color: rgb(1, 1, 1) });
+  text("Workplace Activity Vision & Evaluation", M, H - 74, {
+    size: 9,
     color: rgb(0.65, 0.75, 0.85),
   });
-  text("ACTIVITY REPORT", M, H - 116, { size: 15, font: bold, color: CYAN });
-  text(
-    `${params.rangeFrom}  →  ${params.rangeTo}`,
-    M,
-    H - 134,
-    { size: 10, color: rgb(0.85, 0.9, 0.95) },
-  );
 
-  y = H - 150 - 26;
+  text(narrative.title.toUpperCase(), M, H - 112, {
+    size: 16,
+    font: bold,
+    color: CYAN,
+  });
+  text(narrative.subtitle, M, H - 132, {
+    size: 10.5,
+    color: rgb(0.88, 0.92, 0.96),
+  });
+  text(narrative.headline, M, H - 152, {
+    size: 9,
+    color: rgb(0.68, 0.77, 0.86),
+  });
 
-  // Metadata
-  const metaRows: Array<[string, string]> = [
+  y = H - 178 - 30;
+
+  // ---- Prepared-for / provenance block ---------------------------------
+  const meta: Array<[string, string]> = [
+    ["Prepared for", subject],
+    ["Audience", audience === "manager" ? "Department manager" : "Employee (own records)"],
     ["Generated", params.generatedAt.toISOString().replace("T", " ").slice(0, 19) + " UTC"],
     ["Generated by", params.generatedBy],
-    ["Employee filter", params.filters.employee ?? "All employees"],
-    ["Department filter", params.filters.department ?? "All departments"],
-    ["Classification filter", params.filters.activity ?? "All classifications"],
-    ["Records included", `${params.rows.length}${params.truncated ? " (truncated at 20,000)" : ""}`],
+    ["Records included", `${params.rows.length}${params.truncated ? " (truncated)" : ""}`],
   ];
+  if (params.filters.employee) meta.push(["Employee filter", params.filters.employee]);
+  if (params.filters.activity) meta.push(["Classification", params.filters.activity]);
 
-  for (const [label, value] of metaRows) {
-    text(label, M, y, { size: 8.5, color: MUTED });
-    text(fit(value, regular, 8.5, contentW - 130), M + 130, y, { size: 8.5, color: INK });
-    y -= 13;
+  for (const [label, value] of meta) {
+    text(label, M, y, { size: 8, color: MUTED });
+    text(fit(value, regular, 8.5, contentW - 120), M + 108, y, { size: 8.5, color: INK });
+    y -= 12.5;
   }
 
-  y -= 10;
+  y -= 8;
+  rule(y, CYAN);
+  y -= 26;
 
-  // KPI strip
-  const kpis: Array<[string, string]> = [
-    ["Total events", String(params.summary.totals.events)],
-    ["Recorded time", duration(params.summary.totals.seconds)],
-    ["Employees", String(params.summary.totals.employees)],
-    ["Devices", String(params.summary.totals.devices)],
-  ];
-  const cardW = (contentW - 9 * 3) / 4;
-  const cardH = 46;
-  kpis.forEach(([label, value], i) => {
-    const x = M + i * (cardW + 9);
-    page.drawRectangle({
-      x, y: y - cardH, width: cardW, height: cardH,
-      color: SURFACE, borderColor: LINE, borderWidth: 0.75,
-    });
-    text(label, x + 9, y - 16, { size: 7.5, color: MUTED });
-    text(fit(value, bold, 13, cardW - 18), x + 9, y - 33, { size: 13, font: bold, color: NAVY });
-  });
-  y -= cardH + 22;
-
-  // Summary tables side by side
-  const colW = (contentW - 16) / 2;
-
-  const summaryTable = (
-    title: string,
-    xPos: number,
-    items: Array<{ name: string; events: number; seconds: number }>,
-  ) => {
-    let ty = y;
-    text(title, xPos, ty, { size: 9, font: bold, color: NAVY });
-    ty -= 6;
+  // ---- Narrative sections ---------------------------------------------
+  for (const section of narrative.sections) {
+    need(60);
+    text(section.heading, M, y, { size: 12.5, font: bold, color: NAVY });
+    y -= 7;
     page.drawLine({
-      start: { x: xPos, y: ty }, end: { x: xPos + colW, y: ty },
-      thickness: 0.75, color: LINE,
+      start: { x: M, y }, end: { x: M + 38, y },
+      thickness: 2, color: CYAN,
     });
-    ty -= 12;
+    y -= 18;
 
-    if (items.length === 0) {
-      text("No records in range", xPos, ty, { size: 8, color: MUTED });
-      return ty - 12;
+    for (const paragraph of section.paragraphs) {
+      const lines = wrap(paragraph, regular, 9.6, contentW);
+      for (const line of lines) {
+        need(15);
+        text(line, M, y, { size: 9.6, color: INK });
+        y -= 14.2;
+      }
+      y -= 7; // paragraph gap
     }
 
-    for (const item of items.slice(0, 12)) {
-      text(fit(item.name, regular, 8, colW - 96), xPos, ty, { size: 8, color: INK });
-      text(`${item.events}`, xPos + colW - 86, ty, { size: 8, color: INK });
-      text(duration(item.seconds), xPos + colW - 44, ty, { size: 8, color: MUTED });
-      ty -= 12;
+    if (section.bullets && section.bullets.length > 0) {
+      y -= 2;
+      for (const bullet of section.bullets) {
+        // Hanging indent so wrapped bullet text aligns under the text, not the dot.
+        const indent = 12;
+        const lines = wrap(bullet, regular, 9.2, contentW - indent);
+        lines.forEach((line, index) => {
+          need(14);
+          if (index === 0) {
+            page.drawCircle({ x: M + 3.2, y: y + 3.2, size: 1.5, color: CYAN });
+          }
+          text(line, M + indent, y, { size: 9.2, color: INK });
+          y -= 13.4;
+        });
+        y -= 1.5;
+      }
     }
-    return ty;
-  };
 
-  const leftEnd = summaryTable("By classification", M, params.summary.byActivity);
-  summaryTable("By department", M + colW + 16, params.summary.byDepartment);
-  y = Math.min(leftEnd, y) - 14;
+    y -= 16;
+  }
 
-  // ---- Event table ------------------------------------------------------
+  // ---- Appendix: full record listing ----------------------------------
+  const MAX_APPENDIX = 250;
+  const appendix = params.rows.slice(0, MAX_APPENDIX);
+
+  newPage();
+  text("Appendix — record detail", M, y, { size: 12.5, font: bold, color: NAVY });
+  y -= 7;
+  page.drawLine({ start: { x: M, y }, end: { x: M + 38, y }, thickness: 2, color: CYAN });
+  y -= 16;
+
+  const appendixNote =
+    params.rows.length > MAX_APPENDIX
+      ? `The ${MAX_APPENDIX} most recent intervals of ${params.rows.length} total. The complete set is available as CSV.`
+      : `${params.rows.length} ${params.rows.length === 1 ? "interval" : "intervals"}, most recent first.`;
+  for (const line of wrap(appendixNote, italic, 8.4, contentW)) {
+    text(line, M, y, { size: 8.4, font: italic, color: MUTED });
+    y -= 11.5;
+  }
+  y -= 8;
+
   const columns = [
-    { key: "employee" as const, label: "Employee", w: 118 },
-    { key: "activity" as const, label: "Classification", w: 92 },
-    { key: "start" as const, label: "Started (local)", w: 92 },
-    { key: "end" as const, label: "Ended (local)", w: 92 },
-    { key: "camera" as const, label: "Device", w: 78 },
-    { key: "duration" as const, label: "Duration", w: 35 },
+    { label: "Employee", w: 106 },
+    { label: "Classification", w: 84 },
+    { label: "Started", w: 88 },
+    { label: "Duration", w: 52 },
+    { label: "Device", w: 84 },
   ];
   const totalCol = columns.reduce((a, c) => a + c.w, 0);
-  // Scale columns to available width.
   const scale = contentW / totalCol;
   columns.forEach((c) => (c.w = c.w * scale));
 
   const drawTableHead = () => {
-    text("Recorded activity", M, y, { size: 9.5, font: bold, color: NAVY });
-    y -= 16;
-    page.drawRectangle({ x: M, y: y - 4, width: contentW, height: 16, color: SURFACE });
+    page.drawRectangle({ x: M, y: y - 4, width: contentW, height: 15, color: SURFACE });
     let cx = M + 4;
     for (const col of columns) {
-      text(col.label, cx, y + 1, { size: 7, font: bold, color: MUTED });
+      text(col.label, cx, y + 0.5, { size: 7, font: bold, color: MUTED });
       cx += col.w;
     }
-    y -= 16;
+    y -= 15;
   };
 
-  if (y < M + 120) newPage();
-  drawTableHead();
-
-  if (params.rows.length === 0) {
+  if (appendix.length === 0) {
     text("No activity records matched the selected filters.", M, y, { size: 9, color: MUTED });
     y -= 14;
-  }
-
-  let rowIndex = 0;
-  for (const row of params.rows) {
-    if (y < M + 34) {
-      // Footer for the page we are leaving is drawn at the end for all pages.
-      newPage();
-      drawTableHead();
-    }
-
-    if (rowIndex % 2 === 1) {
-      page.drawRectangle({
-        x: M, y: y - 4.5, width: contentW, height: 14, color: rgb(0.985, 0.99, 1),
+  } else {
+    drawTableHead();
+    let rowIndex = 0;
+    for (const row of appendix) {
+      if (y < M + 34) {
+        newPage();
+        drawTableHead();
+      }
+      if (rowIndex % 2 === 1) {
+        page.drawRectangle({
+          x: M, y: y - 4.2, width: contentW, height: 13, color: rgb(0.985, 0.99, 1),
+        });
+      }
+      let cx = M + 4;
+      const cells: Array<[string, number]> = [
+        [row.employee, columns[0].w],
+        [row.activity, columns[1].w],
+        [stamp(row.startTime), columns[2].w],
+        [duration(row.durationSeconds), columns[3].w],
+        [row.camera, columns[4].w],
+      ];
+      cells.forEach(([value, width]) => {
+        text(fit(value, regular, 7.4, width - 8), cx, y, { size: 7.4, color: INK });
+        cx += width;
       });
+      y -= 13;
+      rowIndex += 1;
     }
-
-    let cx = M + 4;
-    const cells: Array<[string, number]> = [
-      [row.employee, columns[0].w],
-      [row.activity, columns[1].w],
-      [stamp(row.startTime), columns[2].w],
-      [stamp(row.endTime), columns[3].w],
-      [row.camera, columns[4].w],
-      [duration(row.durationSeconds), columns[5].w],
-    ];
-    cells.forEach(([value, width]) => {
-      text(fit(value, regular, 7.5, width - 8), cx, y, { size: 7.5, color: INK });
-      cx += width;
-    });
-
-    y -= 14;
-    rowIndex += 1;
   }
 
-  if (params.truncated) {
-    y -= 6;
-    text(
-      "Export truncated at 20,000 rows. Narrow the date range for a complete dataset.",
-      M, y, { size: 8, color: rgb(0.7, 0.4, 0.05) },
-    );
-  }
-
-  // ---- Footers on every page -------------------------------------------
+  // ---- Footers ---------------------------------------------------------
   const pages = doc.getPages();
   pages.forEach((p, index) => {
     p.drawLine({
-      start: { x: M, y: M - 8 }, end: { x: W - M, y: M - 8 },
+      start: { x: M, y: M - 14 }, end: { x: W - M, y: M - 14 },
       thickness: 0.75, color: LINE,
     });
     p.drawText(
-      "WAVE - activity classifications are informational observations, not performance assessments.",
-      { x: M, y: M - 20, size: 6.8, font: regular, color: MUTED },
+      "Activity classifications describe what was observed, not how well someone worked.",
+      { x: M, y: M - 26, size: 7, font: regular, color: MUTED },
     );
     const label = `Page ${index + 1} of ${pages.length}`;
     p.drawText(winAnsiSafe(label), {
-      x: W - M - regular.widthOfTextAtSize(label, 6.8),
-      y: M - 20,
-      size: 6.8,
+      x: W - M - regular.widthOfTextAtSize(label, 7),
+      y: M - 26,
+      size: 7,
       font: regular,
       color: MUTED,
     });

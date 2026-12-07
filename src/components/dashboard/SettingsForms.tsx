@@ -194,59 +194,64 @@ export function ProfileForm({
   }
 
   return (
-    <form onSubmit={save} className="space-y-4 p-5">
-      <Input
-        label="Username"
-        value={current.username}
-        disabled
-        hint="Cannot be changed"
-      />
-      <div className="grid gap-4 sm:grid-cols-2">
+    <form onSubmit={save}>
+      <div className="space-y-5 px-5 py-5 sm:px-6">
         <Input
-          label="Full name"
-          value={fullName}
-          onChange={(e) => setFullName(e.target.value)}
-          error={errors.fullName}
-          disabled={pending}
+          label="Username"
+          value={current.username}
+          disabled
+          hint="Cannot be changed"
         />
-        <Input
-          label="Email"
-          type="email"
-          value={email}
-          onChange={(e) => setEmail(e.target.value)}
-          error={errors.email}
-          disabled={pending}
-        />
-      </div>
 
-      <div className="border-t border-line pt-4">
-        <p className="mb-3 text-[10.5px] font-semibold uppercase tracking-[0.12em] text-ink-500">
-          Change password
-        </p>
-        <div className="grid gap-4 sm:grid-cols-2">
+        <div className="grid gap-5 sm:grid-cols-2">
           <Input
-            label="New password"
-            type="password"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            error={errors.password}
-            autoComplete="new-password"
+            label="Full name"
+            value={fullName}
+            onChange={(e) => setFullName(e.target.value)}
+            error={errors.fullName}
             disabled={pending}
-            placeholder="Leave blank to keep current"
           />
           <Input
-            label="Confirm password"
-            type="password"
-            value={confirm}
-            onChange={(e) => setConfirm(e.target.value)}
-            error={errors.confirm}
-            autoComplete="new-password"
+            label="Email"
+            type="email"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            error={errors.email}
             disabled={pending}
           />
         </div>
-      </div>
 
-      <div className="flex justify-end">
+        <div className="border-t border-line pt-5">
+          <p className="text-[10.5px] font-semibold uppercase tracking-[0.12em] text-ink-500">
+            Change password
+          </p>
+          <p className="mb-3.5 mt-1 text-[11.5px] leading-relaxed text-ink-500">
+            Leave both fields blank to keep your current password.
+          </p>
+          <div className="grid gap-5 sm:grid-cols-2">
+            <Input
+              label="New password"
+              type="password"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              error={errors.password}
+              autoComplete="new-password"
+              disabled={pending}
+              placeholder="At least 12 characters"
+            />
+            <Input
+              label="Confirm password"
+              type="password"
+              value={confirm}
+              onChange={(e) => setConfirm(e.target.value)}
+              error={errors.confirm}
+              autoComplete="new-password"
+              disabled={pending}
+            />
+          </div>
+        </div>
+      </div>
+      <div className="flex justify-end border-t border-line bg-canvas px-5 py-3.5 sm:px-6">
         <Button type="submit" size="sm" loading={pending}>
           Save profile
         </Button>

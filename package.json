@@ -11,10 +11,14 @@
     "typecheck": "tsc --noEmit",
     "db:setup": "node --env-file-if-exists=.env.local scripts/setup-db.mjs",
     "db:demo": "node --env-file-if-exists=.env.local scripts/seed-demo.mjs",
+    "db:activity": "node --env-file-if-exists=.env.local scripts/seed-activity.mjs",
     "db:users": "node --env-file-if-exists=.env.local scripts/seed-users.mjs",
+    "db:rbac": "node --env-file-if-exists=.env.local scripts/seed-rbac.mjs",
     "verify:browser": "node --env-file-if-exists=.env.local scripts/verify-browser.mjs",
     "verify:bootstrap": "node --env-file-if-exists=.env.local scripts/verify-bootstrap.mjs",
-    "verify:rbac": "node --env-file-if-exists=.env.local scripts/verify-rbac.mjs"
+    "verify:rbac": "node --env-file-if-exists=.env.local scripts/verify-rbac.mjs",
+    "verify:access": "node --env-file-if-exists=.env.local scripts/verify-access.mjs",
+    "brand:assets": "node scripts/gen-brand-assets.mjs"
   },
   "dependencies": {
     "bcryptjs": "3.0.3",

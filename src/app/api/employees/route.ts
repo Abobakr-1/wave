@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { requireApiUser } from "@/lib/guard";
+import { requireApiUser, requireApiScope } from "@/lib/guard";
 import { recordAudit } from "@/lib/audit";
 import { clientIp } from "@/lib/auth";
 import { fail, ok, handleApiError } from "@/lib/http";
@@ -24,7 +24,16 @@ const CreateBody = z.object({
 
 export async function GET(request: Request) {
   try {
-    await requireApiUser("employees:read");
+    // Any role that can see employee records may read the directory, but the
+    // returned rows are still constrained by the caller's scope: an employee
+    // gets only themselves, a manager only their department, and the
+    // whole-workspace roles get everyone. The permission only decides who may
+    // open this surface at all.
+    const { scope } = await requireApiScope([
+      "employees:read",
+      "department:read",
+      "self:read",
+    ]);
     const url = new URL(request.url);
     const range = resolveRange(
       parsePreset(url.searchParams.get("preset")) ?? "30d",
@@ -32,6 +41,7 @@ export async function GET(request: Request) {
       url.searchParams.get("to"),
     );
     const employees = await listEmployees(range, {
+      scope,
       search: url.searchParams.get("q") ?? undefined,
       departmentId: url.searchParams.get("dept") ? Number(url.searchParams.get("dept")) : null,
       status: url.searchParams.get("status"),

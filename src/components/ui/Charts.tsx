@@ -81,7 +81,7 @@ export function AreaChart({
       <div className="mb-3 flex items-center justify-between gap-3">
         <p className="text-[12px] font-medium text-ink-500">{label}</p>
         {active ? (
-          <p className="text-[12px] font-semibold text-navy-900">
+          <p className="text-[12px] font-semibold text-primary">
             {shortDay(active.point.day)} — {formatNumber(active.v)} {unit}
           </p>
         ) : (
@@ -100,8 +100,8 @@ export function AreaChart({
       >
         <defs>
           <linearGradient id={`fill-${gradId}`} x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor="#0891b2" stopOpacity="0.20" />
-            <stop offset="100%" stopColor="#0891b2" stopOpacity="0.015" />
+            <stop offset="0%" stopColor="var(--chart-line)" stopOpacity="0.28" />
+            <stop offset="100%" stopColor="var(--chart-line)" stopOpacity="0.02" />
           </linearGradient>
         </defs>
 
@@ -109,7 +109,7 @@ export function AreaChart({
           <g key={t.y}>
             <line
               x1={padL} x2={W - padR} y1={t.y} y2={t.y}
-              stroke="#eef2f7" strokeWidth="1"
+              stroke="var(--chart-grid)" strokeWidth="1"
             />
             <text
               x={padL - 8} y={t.y + 3.5}
@@ -121,7 +121,7 @@ export function AreaChart({
         ))}
 
         <path d={area} fill={`url(#fill-${gradId})`} />
-        <path d={line} fill="none" stroke="#0891b2" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" />
+        <path d={line} fill="none" stroke="var(--chart-line)" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" />
 
         {xTickIdx.map((i) => (
           <text
@@ -136,9 +136,9 @@ export function AreaChart({
           <>
             <line
               x1={pts[hover].x} x2={pts[hover].x} y1={padT} y2={padT + innerH}
-              stroke="#94a3b8" strokeWidth="1" strokeDasharray="3 3"
+              stroke="var(--chart-axis)" strokeWidth="1" strokeDasharray="3 3"
             />
-            <circle cx={pts[hover].x} cy={pts[hover].y} r="4" fill="#0891b2" stroke="#fff" strokeWidth="2" />
+            <circle cx={pts[hover].x} cy={pts[hover].y} r="4" fill="var(--chart-line)" stroke="var(--chart-marker-ring)" strokeWidth="2" />
           </>
         )}
 
@@ -154,7 +154,7 @@ export function AreaChart({
         ))}
       </svg>
 
-      <table className="sr-only">
+      <table className="sr-only !block h-px w-px overflow-hidden">
         <caption>{label}</caption>
         <thead>
           <tr><th>Day</th><th>{unit}</th></tr>
@@ -206,7 +206,7 @@ export function DonutChart({
     <div className="flex flex-col items-center gap-5 sm:flex-row sm:items-center">
       <div className="relative shrink-0">
         <svg width={size} height={size} role="img" aria-label={`${centerLabel}: ${centerValue}`}>
-          <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="#eef2f7" strokeWidth={stroke} />
+          <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="var(--chart-grid)" strokeWidth={stroke} />
           {segments.map((s, i) => (
             <circle
               key={s.name}
@@ -226,7 +226,7 @@ export function DonutChart({
         </svg>
         <div className="pointer-events-none absolute inset-0 grid place-items-center text-center">
           <div>
-            <p className="stat-value text-[22px] font-semibold leading-none text-navy-900">
+            <p className="stat-value text-[22px] font-semibold leading-none text-primary">
               {activeSeg ? `${Math.round(activeSeg.share * 100)}%` : centerValue}
             </p>
             <p className="mt-1 max-w-[92px] text-[10.5px] leading-tight text-ink-500">
@@ -245,16 +245,16 @@ export function DonutChart({
             key={s.name}
             className={cn(
               "flex items-center justify-between gap-2 rounded-md px-2 py-1 text-[12.5px] transition-colors",
-              hover === i && "bg-navy-50",
+              hover === i && "bg-tint",
             )}
             onMouseEnter={() => setHover(i)}
             onMouseLeave={() => setHover(null)}
           >
-            <span className="flex min-w-0 items-center gap-2">
+            <span className="flex min-w-0 flex-1 items-center gap-2">
               <span className="h-2 w-2 shrink-0 rounded-full" style={{ background: s.color }} />
-              <span className="truncate text-ink-700">{s.name}</span>
+              <span className="text-ink-700 leading-snug">{s.name}</span>
             </span>
-            <span className="stat-value shrink-0 font-medium tabular-nums text-navy-900">
+            <span className="stat-value shrink-0 font-medium tabular-nums text-primary">
               {Math.round(s.share * 100)}%
               <span className="ml-1.5 font-normal text-ink-500">{formatDuration(s.seconds)}</span>
             </span>
@@ -263,7 +263,7 @@ export function DonutChart({
         {data.length > 0 && total > 0 && (
           <li className="mt-1 flex justify-between border-t border-line px-2 pt-2 text-[11.5px] text-ink-500">
             <span>Total recorded</span>
-            <span className="font-medium text-navy-800">{formatDuration(sum)}</span>
+            <span className="font-medium text-primary">{formatDuration(sum)}</span>
           </li>
         )}
       </ul>
@@ -302,7 +302,7 @@ export function BarChart({
                 {formatNumber(d.value)} {valueLabel}
               </span>
             </div>
-            <div className="h-2 overflow-hidden rounded-full bg-navy-50">
+            <div className="h-2 overflow-hidden rounded-full bg-tint">
               <div
                 className="h-full rounded-full transition-[width] duration-500"
                 style={{
@@ -330,7 +330,7 @@ export function BarChart({
         <line
           key={t} x1={padL} x2={W - padR}
           y1={padT + innerH - t * innerH} y2={padT + innerH - t * innerH}
-          stroke="#eef2f7"
+          stroke="var(--chart-grid)"
         />
       ))}
       {data.map((d, i) => {
@@ -341,7 +341,7 @@ export function BarChart({
             <rect
               x={x} y={padT + innerH - h} width={barW} height={Math.max(h, 1)}
               rx={3}
-              fill={hover === i ? "#0891b2" : "#35497c"}
+              fill={hover === i ? "var(--chart-bar-active)" : "var(--chart-bar)"}
               opacity={hover === null || hover === i ? 1 : 0.55}
             />
             <rect x={padL + i * slot} y={padT} width={slot} height={innerH} fill="transparent" />
@@ -394,7 +394,7 @@ export function HourHeatmap({ data }: { data: Array<{ hour: number; events: numb
               style={{
                 background:
                   intensity === 0
-                    ? "#f1f5f9"
+                    ? "var(--chart-empty)"
                     : `rgba(8, 145, 178, ${0.14 + intensity * 0.72})`,
               }}
               aria-label={`${String(d.hour).padStart(2, "0")}:00 — ${d.events} events`}

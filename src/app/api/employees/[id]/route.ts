@@ -1,5 +1,6 @@
 import { z } from "zod";
-import { requireApiUser } from "@/lib/guard";
+import { requireApiUser, requireApiScope } from "@/lib/guard";
+import { canAccessEmployee } from "@/lib/scope";
 import { recordAudit } from "@/lib/audit";
 import { clientIp } from "@/lib/auth";
 import { fail, ok, handleApiError, parseId } from "@/lib/http";
@@ -24,12 +25,28 @@ export async function GET(
   { params }: { params: Promise<{ id: string }> },
 ) {
   try {
-    await requireApiUser("employees:read");
+    // Any role that may see employee records can load a single profile; the row
+    // is still checked against the caller's scope below, so an employee can only
+    // read themselves and a manager only their own department.
+    const { scope } = await requireApiScope([
+      "employees:read",
+      "department:read",
+      "self:read",
+    ]);
     const id = parseId((await params).id);
     if (!id) return fail(400, "invalid_id", "Invalid employee identifier.");
 
     const employee = await getEmployee(id);
-    if (!employee) return fail(404, "not_found", "Employee not found.");
+    // Row-level authorization: never reveal an employee the caller may not see.
+    if (
+      !employee ||
+      !canAccessEmployee(scope, {
+        employeeId: employee.employeeId,
+        departmentId: employee.departmentId,
+      })
+    ) {
+      return fail(404, "not_found", "Employee not found.");
+    }
     return ok({ employee });
   } catch (error) {
     return handleApiError(error);

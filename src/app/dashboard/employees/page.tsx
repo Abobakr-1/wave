@@ -66,11 +66,11 @@ export default async function EmployeesPage({
           },
         ].map((tile) => (
           <Card key={tile.label} className="flex items-center gap-3 p-4">
-            <span className="grid h-9 w-9 place-items-center rounded-lg bg-navy-50 text-navy-700">
+            <span className="grid h-9 w-9 place-items-center rounded-lg bg-tint text-secondary">
               <Icon name={tile.icon} size={16} />
             </span>
             <div>
-              <p className="stat-value text-[19px] font-semibold leading-none text-navy-900">
+              <p className="stat-value text-[19px] font-semibold leading-none text-primary">
                 {tile.value}
               </p>
               <p className="mt-1 text-[11px] text-ink-500">{tile.label}</p>
@@ -82,8 +82,8 @@ export default async function EmployeesPage({
       <Card className="overflow-hidden">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line px-4 py-3">
           <div className="flex items-center gap-2">
-            <Icon name="users" size={16} className="text-navy-700" />
-            <h2 className="text-[13.5px] font-semibold text-navy-900">Directory</h2>
+            <Icon name="users" size={16} className="text-secondary" />
+            <h2 className="text-[13.5px] font-semibold text-primary">Directory</h2>
             <Badge tone="navy">{employees.length}</Badge>
           </div>
           {!canWrite && (

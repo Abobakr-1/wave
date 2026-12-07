@@ -3,10 +3,10 @@ import { cn } from "./cn";
 import { Icon } from "./Icon";
 
 const FIELD =
-  "w-full rounded-[10px] border border-line bg-white px-3 text-sm text-navy-900 " +
-  "placeholder:text-slate-400 transition-colors " +
-  "hover:border-navy-300 focus:border-cyan-600 focus:outline-none focus:ring-4 focus:ring-cyan-600/10 " +
-  "disabled:bg-slate-50 disabled:text-ink-500";
+  "w-full rounded-[10px] border border-line bg-surface px-3 text-sm text-primary " +
+  "placeholder:text-ink-400 transition-colors " +
+  "hover:border-ink-300 focus:border-cyan-600 focus:outline-none focus:ring-4 focus:ring-cyan-600/10 " +
+  "disabled:bg-canvas disabled:text-ink-500";
 
 export function Label({
   htmlFor,
@@ -160,7 +160,7 @@ export function Switch({
   return (
     <div className="flex items-start justify-between gap-4 py-2">
       <div className="min-w-0">
-        <p className="text-[13px] font-medium text-navy-900">{label}</p>
+        <p className="text-[13px] font-medium text-primary">{label}</p>
         {description && <p className="mt-0.5 text-[12px] leading-relaxed text-ink-500">{description}</p>}
       </div>
       <button
@@ -178,7 +178,7 @@ export function Switch({
       >
         <span
           className={cn(
-            "absolute top-0.5 h-5 w-5 rounded-full bg-white shadow-sm transition-transform duration-200",
+            "absolute top-0.5 h-5 w-5 rounded-full bg-surface shadow-sm transition-transform duration-200",
             checked ? "translate-x-[22px]" : "translate-x-0.5",
           )}
         />
@@ -217,21 +217,21 @@ export function Modal({
         aria-modal="true"
         aria-labelledby="modal-title"
         className={cn(
-          "animate-rise w-full overflow-hidden rounded-t-2xl bg-white shadow-[var(--shadow-float)] sm:rounded-2xl",
+          "animate-rise w-full overflow-hidden rounded-t-2xl bg-surface shadow-[var(--shadow-float)] sm:rounded-2xl",
           width,
         )}
         onKeyDown={(e) => e.key === "Escape" && onClose()}
       >
         <div className="flex items-start justify-between gap-4 border-b border-line px-5 py-4">
           <div>
-            <h2 id="modal-title" className="text-[15px] font-semibold text-navy-900">{title}</h2>
+            <h2 id="modal-title" className="text-[15px] font-semibold text-primary">{title}</h2>
             {description && <p className="mt-1 text-[12.5px] leading-relaxed text-ink-500">{description}</p>}
           </div>
           <button
             type="button"
             onClick={onClose}
             aria-label="Close dialog"
-            className="grid h-8 w-8 shrink-0 place-items-center rounded-lg text-ink-500 hover:bg-navy-50"
+            className="grid h-8 w-8 shrink-0 place-items-center rounded-lg text-ink-500 hover:bg-tint"
           >
             <Icon name="close" size={16} />
           </button>

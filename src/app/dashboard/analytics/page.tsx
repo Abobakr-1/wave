@@ -45,7 +45,7 @@ export default async function AnalyticsPage({
       <PageHeader
         eyebrow="Insight"
         title="Analytics"
-        description="Aggregations computed directly from recorded activity intervals. Change the range to recompute every panel."
+        description="Insight calculated directly from recorded activity. Change the date range to update every panel."
         actions={<RangeFilter basePath="/dashboard/analytics" current={range} />}
       />
 
@@ -110,7 +110,7 @@ export default async function AnalyticsPage({
           <CardHeader
             icon="activity"
             title="Activity distribution"
-            description="Recorded time by classification"
+            description="Recorded time by activity state"
           />
           <CardBody>
             {distribution.length > 0 ? (
@@ -139,13 +139,13 @@ export default async function AnalyticsPage({
                 <div className="mt-4 grid grid-cols-2 gap-3 border-t border-line pt-3">
                   <div>
                     <p className="text-[10.5px] uppercase tracking-wide text-ink-500">Busiest</p>
-                    <p className="mt-0.5 text-[12.5px] font-semibold text-navy-900">
+                    <p className="mt-0.5 text-[12.5px] font-semibold text-primary">
                       {hourLabel(busiestHour.hour)} · {formatNumber(busiestHour.events)} events
                     </p>
                   </div>
                   <div>
                     <p className="text-[10.5px] uppercase tracking-wide text-ink-500">Quietest active hour</p>
-                    <p className="mt-0.5 text-[12.5px] font-semibold text-navy-900">
+                    <p className="mt-0.5 text-[12.5px] font-semibold text-primary">
                       {(() => {
                         const active = hourly.filter((h) => h.events > 0);
                         if (active.length === 0) return "—";
@@ -168,7 +168,7 @@ export default async function AnalyticsPage({
           <CardHeader
             icon="chart"
             title="Department comparison"
-            description="Active seconds recorded per department in range"
+            description="Recorded active time per department in range"
           />
           <CardBody>
             {departments.some((d) => d.activeSeconds > 0) ? (
@@ -185,7 +185,7 @@ export default async function AnalyticsPage({
               <EmptyState
                 icon="building"
                 title="No department activity"
-                description="Departments appear once their employees have recorded intervals."
+                description="Departments appear once their employees have recorded activity."
                 compact
               />
             )}
@@ -218,7 +218,7 @@ export default async function AnalyticsPage({
                 )}
                 {departments.map((d) => (
                   <tr key={d.depId} className="hover:bg-canvas/60">
-                    <td className="px-4 py-2.5 text-[12px] font-medium text-navy-900">
+                    <td className="px-4 py-2.5 text-[12px] font-medium text-primary">
                       {d.department}
                     </td>
                     <td className="px-4 py-2.5 text-right text-[11.5px] tabular-nums text-ink-700">
@@ -227,7 +227,7 @@ export default async function AnalyticsPage({
                     <td className="px-4 py-2.5 text-right text-[11.5px] tabular-nums text-ink-700">
                       {formatNumber(d.events)}
                     </td>
-                    <td className="px-4 py-2.5 text-right text-[11.5px] tabular-nums text-navy-900">
+                    <td className="px-4 py-2.5 text-right text-[11.5px] tabular-nums text-primary">
                       {formatDuration(d.activeSeconds)}
                     </td>
                   </tr>
@@ -261,8 +261,8 @@ export default async function AnalyticsPage({
       </Card>
 
       <p className="text-center text-[11px] leading-relaxed text-ink-500">
-        All figures are computed from activity intervals recorded by the camera and
-        sensors. They describe observed presence, not performance.
+        All figures come from recorded workplace activity. They describe observed
+        presence, not performance.
       </p>
     </div>
   );

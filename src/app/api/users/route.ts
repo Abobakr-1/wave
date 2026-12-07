@@ -5,6 +5,7 @@ import { clientIp, hashPassword } from "@/lib/auth";
 import { fail, ok, handleApiError } from "@/lib/http";
 import { ROLES } from "@/lib/roles";
 import { createUser, usernameTaken, listUsers } from "@/lib/queries/users";
+import { listDepartments } from "@/lib/queries/employees";
 import { listEmployees } from "@/lib/queries/employees";
 
 export const dynamic = "force-dynamic";
@@ -19,6 +20,7 @@ const Body = z.object({
   email: z.string().trim().email("Enter a valid email address.").max(190).nullable().optional(),
   role: z.enum(ROLES),
   employeeId: z.number().int().positive().nullable().optional(),
+  departmentId: z.number().int().positive().nullable().optional(),
 });
 
 export async function GET() {
@@ -59,6 +61,16 @@ export async function POST(request: Request) {
       }
     }
 
+    // A manager must belong to a real department.
+    if (data.role === "manager") {
+      if (!data.departmentId) {
+        return fail(400, "manager_department_required", "Select the department this manager oversees.");
+      }
+      const departments = await listDepartments();
+      if (!departments.some((d) => d.departmentId === data.departmentId)) {
+        return fail(400, "invalid_department", "That department does not exist.");
+      }
+    }
     const passwordHash = await hashPassword(data.password);
     const userId = await createUser({
       username: data.username,
@@ -67,6 +79,7 @@ export async function POST(request: Request) {
       role: data.role,
       passwordHash,
       employeeId: data.employeeId ?? null,
+      departmentId: data.role === "manager" ? data.departmentId ?? null : null,
     });
 
     const ip = await clientIp();

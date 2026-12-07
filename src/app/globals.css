@@ -1,5 +1,8 @@
 @import "tailwindcss";
 
+/* Class-based theming: `dark:` utilities and token overrides follow <html class="dark"> */
+@custom-variant dark (&:where(.dark, .dark *));
+
 /* ============================================================
    WAVE design tokens
    Enterprise analytics identity: deep navy primary, cyan accent,
@@ -31,10 +34,18 @@
   --color-ink-500: #64748b;
   --color-ink-700: #334155;
   --color-ink-900: #0f172a;
+  --color-ink-400: #94a3b8;
+  --color-ink-300: #cbd5e1;
 
   --color-surface: #ffffff;
   --color-canvas: #f8fafc;
   --color-line: #e6ebf2;
+  --color-tint: #f2f5fa;
+  --color-tint-strong: #e3e9f3;
+  --color-primary: #121c36;
+  --color-secondary: #2a3a63;
+  /* Dashboard navigation rail: a surface, not a dark plate, in light mode. */
+  --color-rail: #ffffff;
 
   --font-sans: var(--font-inter), ui-sans-serif, system-ui, -apple-system,
     "Segoe UI", Roboto, sans-serif;
@@ -53,6 +64,105 @@
   --header-h: 68px;
   --sidebar-w: 264px;
   color-scheme: light;
+
+  /* Chart + illustration colors (SVG) */
+  --chart-grid: #eef2f7;
+  --chart-axis: #94a3b8;
+  --chart-line: #0891b2;
+  --chart-bar: #35497c;
+  --chart-bar-active: #0891b2;
+  --chart-empty: #f1f5f9;
+  --chart-marker-ring: #ffffff;
+  --stat-fill-navy: #e3e9f3;
+  --stat-fill-cyan: #cffafe;
+  --stat-fill-emerald: #d1fae5;
+  --stat-fill-amber: #fef3c7;
+  --grid-line: rgb(15 23 42 / 0.045);
+  --dot-line: rgb(15 23 42 / 0.10);
+  --skeleton-base: #eef2f7;
+  --skeleton-sheen: rgb(255 255 255 / 0.7);
+  --scrollbar-thumb: #cbd5e1;
+  --scrollbar-thumb-hover: #94a3b8;
+}
+
+/* Dark theme: same semantics, inverted surfaces. Brand navy/cyan stay fixed. */
+.dark {
+  color-scheme: dark;
+
+  --color-surface: #101a2e;
+  --color-canvas: #0b1220;
+  --color-line: #22314c;
+  --color-primary: #f1f6fd;
+  --color-secondary: #b9d3f2;
+  --color-rail: #0a1225;
+
+  --color-ink-300: #44536d;
+  --color-ink-400: #7f8ea6;
+  --color-ink-500: #93a3ba;
+  --color-ink-700: #c2cedd;
+  --color-ink-900: #eaf1fb;
+
+  --color-tint: #172236;
+  --color-tint-strong: #1e2c45;
+
+  /* Neutral ramp: lift the mid tones so chips, dots and rings stay visible */
+  --color-slate-50: #131c2e;
+  --color-slate-100: #172236;
+  --color-slate-200: #223049;
+  --color-slate-300: #32425d;
+  --color-slate-400: #6d7f99;
+  --color-slate-500: #93a3ba;
+  --color-slate-600: #aebccd;
+  --color-slate-700: #c4d0de;
+  --color-slate-800: #d9e2ec;
+
+  /* Status tints become translucent glows instead of pale washes */
+  --color-emerald-50: #0c2a21;
+  --color-emerald-200: #17573f;
+  --color-emerald-700: #34d399;
+  --color-emerald-900: #a7f3d0;
+
+  --color-amber-50: #2a2110;
+  --color-amber-200: #55411a;
+  --color-amber-500: #f59e0b;
+  --color-amber-700: #fbbf24;
+  --color-amber-800: #fcd34d;
+  --color-amber-900: #fde68a;
+
+  --color-red-50: #2c1418;
+  --color-red-200: #582027;
+  --color-red-400: #f87171;
+  --color-red-500: #ef4444;
+  --color-red-600: #f87171;
+  --color-red-700: #fca5a5;
+  --color-red-800: #fecaca;
+
+  --color-cyan-50: #0a2b33;
+  --color-cyan-200: #155e6b;
+  --color-cyan-700: #22d3ee;
+  --color-cyan-800: #a5f3fc;
+
+  --shadow-card: 0 1px 2px rgb(0 0 0 / 0.30), 0 1px 3px rgb(0 0 0 / 0.35);
+  --shadow-raised: 0 4px 6px -1px rgb(0 0 0 / 0.35), 0 10px 24px -6px rgb(0 0 0 / 0.45);
+  --shadow-float: 0 18px 40px -12px rgb(0 0 0 / 0.65), 0 2px 8px -2px rgb(0 0 0 / 0.4);
+
+  --chart-grid: #1e2a41;
+  --chart-axis: #7f8ea6;
+  --chart-line: #22d3ee;
+  --chart-bar: #4c6fae;
+  --chart-bar-active: #22d3ee;
+  --chart-empty: #162034;
+  --chart-marker-ring: #101a2e;
+  --stat-fill-navy: #1e2c45;
+  --stat-fill-cyan: #0a2b33;
+  --stat-fill-emerald: #0c2a21;
+  --stat-fill-amber: #2a2110;
+  --grid-line: rgb(148 163 184 / 0.09);
+  --dot-line: rgb(148 163 184 / 0.16);
+  --skeleton-base: #172236;
+  --skeleton-sheen: rgb(148 163 184 / 0.10);
+  --scrollbar-thumb: #32425d;
+  --scrollbar-thumb-hover: #44536d;
 }
 
 * {
@@ -104,12 +214,12 @@ h1, h2, h3, h4 {
 @supports selector(::-webkit-scrollbar) {
   .scroll-thin::-webkit-scrollbar { width: 10px; height: 10px; }
   .scroll-thin::-webkit-scrollbar-thumb {
-    background: #cbd5e1;
+    background: var(--scrollbar-thumb);
     border-radius: 999px;
     border: 3px solid transparent;
     background-clip: content-box;
   }
-  .scroll-thin::-webkit-scrollbar-thumb:hover { background: #94a3b8; background-clip: content-box; }
+  .scroll-thin::-webkit-scrollbar-thumb:hover { background: var(--scrollbar-thumb-hover); background-clip: content-box; }
   .scroll-thin::-webkit-scrollbar-track { background: transparent; }
 }
 
@@ -137,7 +247,7 @@ h1, h2, h3, h4 {
 }
 .card-hover:hover {
   box-shadow: var(--shadow-raised);
-  border-color: var(--color-navy-200);
+  border-color: var(--color-ink-300);
   transform: translateY(-1px);
 }
 
@@ -149,14 +259,14 @@ h1, h2, h3, h4 {
 /* Subtle grid backdrop used behind hero / CTA sections */
 .grid-backdrop {
   background-image:
-    linear-gradient(to right, rgb(15 23 42 / 0.045) 1px, transparent 1px),
-    linear-gradient(to bottom, rgb(15 23 42 / 0.045) 1px, transparent 1px);
+    linear-gradient(to right, var(--grid-line) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--grid-line) 1px, transparent 1px);
   background-size: 56px 56px;
   mask-image: radial-gradient(ellipse 70% 60% at 50% 40%, #000 40%, transparent 100%);
 }
 
 .dot-backdrop {
-  background-image: radial-gradient(rgb(15 23 42 / 0.10) 1px, transparent 1px);
+  background-image: radial-gradient(var(--dot-line) 1px, transparent 1px);
   background-size: 22px 22px;
 }
 
@@ -166,6 +276,10 @@ h1, h2, h3, h4 {
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
+}
+
+.dark .accent-text {
+  background-image: linear-gradient(96deg, #e8f1ff, var(--color-cyan-400) 88%);
 }
 
 @keyframes wave-rise {
@@ -195,13 +309,13 @@ h1, h2, h3, h4 {
 .skeleton {
   position: relative;
   overflow: hidden;
-  background: #eef2f7;
+  background: var(--skeleton-base);
 }
 .skeleton::after {
   content: "";
   position: absolute;
   inset: 0;
   transform: translateX(-100%);
-  background: linear-gradient(90deg, transparent, rgb(255 255 255 / 0.7), transparent);
+  background: linear-gradient(90deg, transparent, var(--skeleton-sheen), transparent);
   animation: wave-shimmer 1.4s infinite;
 }

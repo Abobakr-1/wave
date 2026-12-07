@@ -26,7 +26,7 @@ export function useToast(): ToastApi {
 const TONE: Record<ToastTone, { icon: IconName; ring: string; bar: string; iconClass: string }> = {
   success: { icon: "check", ring: "ring-emerald-200", bar: "bg-emerald-500", iconClass: "bg-emerald-50 text-emerald-700" },
   error: { icon: "alert", ring: "ring-red-200", bar: "bg-red-500", iconClass: "bg-red-50 text-red-700" },
-  info: { icon: "info", ring: "ring-navy-200", bar: "bg-cyan-600", iconClass: "bg-cyan-50 text-cyan-700" },
+  info: { icon: "info", ring: "ring-line", bar: "bg-cyan-600", iconClass: "bg-cyan-50 text-cyan-700" },
 };
 
 export function ToastProvider({ children }: { children: React.ReactNode }) {
@@ -88,7 +88,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
               role="status"
               aria-live="polite"
               className={cn(
-                "animate-rise pointer-events-auto flex items-start gap-3 overflow-hidden rounded-xl bg-white px-3.5 py-3 shadow-[var(--shadow-float)] ring-1",
+                "animate-rise pointer-events-auto flex items-start gap-3 overflow-hidden rounded-xl bg-surface px-3.5 py-3 shadow-[var(--shadow-float)] ring-1",
                 tone.ring,
               )}
             >
@@ -96,7 +96,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
                 <Icon name={tone.icon} size={13} strokeWidth={2.2} />
               </span>
               <div className="min-w-0 flex-1">
-                <p className="text-[13px] font-semibold text-navy-900">{t.title}</p>
+                <p className="text-[13px] font-semibold text-primary">{t.title}</p>
                 {t.description && (
                   <p className="mt-0.5 text-[12px] leading-relaxed text-ink-500">{t.description}</p>
                 )}

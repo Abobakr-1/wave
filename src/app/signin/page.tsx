@@ -2,8 +2,11 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getSession } from "@/lib/auth";
+import { homeFor } from "@/lib/roles";
 import { SignInForm } from "./SignInForm";
-import { WaveMark, Icon } from "@/components/ui/Icon";
+import { Icon } from "@/components/ui/Icon";
+import { Logo } from "@/components/ui/Logo";
+import { ThemeToggle } from "@/components/ui/ThemeToggle";
 
 export const metadata: Metadata = {
   title: "Sign in",
@@ -20,31 +23,25 @@ export default async function SignInPage({
   const params = await searchParams;
   const next = typeof params.next === "string" && params.next.startsWith("/") ? params.next : "/dashboard";
 
-  if (session) redirect(next);
+  // Already signed in: go straight to the role-appropriate home.
+  if (session) redirect(next === "/dashboard" ? homeFor(session.role) : next);
 
   return (
     <div className="grid min-h-screen lg:grid-cols-[1fr_1.05fr]">
       {/* Form panel */}
       <div className="flex flex-col justify-center px-5 py-12 sm:px-10 lg:px-16">
         <div className="mx-auto w-full max-w-[380px]">
-          <Link href="/" className="mb-10 inline-flex items-center gap-2.5" aria-label="WAVE home">
-            <WaveMark size={32} />
-            <span className="flex flex-col leading-none">
-              <span className="font-display text-[15px] font-semibold tracking-[-0.02em] text-navy-900">
-                WAVE
-              </span>
-              <span className="mt-0.5 text-[9.5px] font-medium uppercase tracking-[0.1em] text-ink-500">
-                Workplace Insight
-              </span>
-            </span>
-          </Link>
+          <div className="mb-10 flex items-center justify-between gap-3">
+            <Logo href="/" height={30} tagline="Workplace Insight" priority />
+            <ThemeToggle />
+          </div>
 
-          <h1 className="font-display text-[27px] font-semibold leading-tight tracking-[-0.025em] text-navy-900">
+          <h1 className="font-display text-[27px] font-semibold leading-tight tracking-[-0.025em] text-primary">
             Sign in to your workspace
           </h1>
           <p className="mt-2 text-[13.5px] leading-relaxed text-ink-500">
-            Access is scoped by role. Administrator, Analyst and Viewer accounts each see
-            a different surface.
+            Access is scoped by role. Administrator, Analyst, Department Manager and
+            Employee accounts each see a different surface.
           </p>
 
           {params.reason === "expired" && (
@@ -57,14 +54,14 @@ export default async function SignInPage({
 
           <div className="mt-8 border-t border-line pt-6">
             <p className="text-[11.5px] leading-relaxed text-ink-500">
-              Account access is provisioned by an administrator. Sessions last eight hours
-              and are stored in an HttpOnly cookie.
+              Account access is provided by your administrator. For your security,
+              sessions expire automatically after eight hours.
             </p>
           </div>
 
           <Link
             href="/"
-            className="mt-6 inline-flex items-center gap-1.5 text-[12.5px] font-medium text-ink-500 hover:text-navy-900"
+            className="mt-6 inline-flex items-center gap-1.5 text-[12.5px] font-medium text-ink-500 hover:text-primary"
           >
             <Icon name="arrow-right" size={13} className="rotate-180" />
             Back to website
@@ -93,18 +90,18 @@ export default async function SignInPage({
             Workplace Activity Vision &amp; Evaluation
           </p>
           <h2 className="mt-5 max-w-md font-display text-[34px] font-semibold leading-[1.15] tracking-[-0.025em] text-white">
-            Presence, activity and utilisation — measured, not estimated.
+            A clear, evidence-based view of how your workplace is used.
           </h2>
           <p className="mt-5 max-w-sm text-[13.5px] leading-relaxed text-white/55">
-            Every figure in the dashboard is an aggregate over recorded activity
-            intervals. Nothing is simulated.
+            Presence, recorded active time and activity trends — all drawn from
+            real records, never simulated.
           </p>
 
           <ul className="mt-10 space-y-4">
             {[
-              { icon: "shield" as const, text: "Signed sessions · role-scoped queries" },
-              { icon: "database" as const, text: "Direct reads from the event store" },
-              { icon: "list" as const, text: "Audit trail on administrative actions" },
+              { icon: "shield" as const, text: "Secure sign-in, scoped by role" },
+              { icon: "chart" as const, text: "Live insight from recorded activity" },
+              { icon: "lock" as const, text: "Privacy-minded: no video is stored" },
             ].map((item) => (
               <li key={item.text} className="flex items-center gap-3">
                 <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-white/[0.06] text-cyan-300 ring-1 ring-inset ring-white/10">

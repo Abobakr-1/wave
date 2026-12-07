@@ -28,7 +28,6 @@ export default async function DashboardLayout({
       <div className="lg:pl-[var(--sidebar-w)]">
         <Topbar
           user={{ username: user.username, fullName: user.fullName, role: user.role }}
-          lastSync={new Date().toISOString()}
         />
         <main id="main" className="mx-auto w-full max-w-[1400px] px-4 py-6 sm:px-6 lg:py-8">
           {children}

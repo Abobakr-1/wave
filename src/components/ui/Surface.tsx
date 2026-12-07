@@ -38,12 +38,12 @@ export function CardHeader({
     >
       <div className="flex min-w-0 items-start gap-3">
         {icon && (
-          <span className="mt-0.5 grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-navy-50 text-navy-700">
+          <span className="mt-0.5 grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-tint text-secondary">
             <Icon name={icon} size={16} />
           </span>
         )}
         <div className="min-w-0">
-          <h2 className="text-[15px] font-semibold text-navy-900">{title}</h2>
+          <h2 className="text-[15px] font-semibold text-primary">{title}</h2>
           {description && (
             <p className="mt-0.5 text-[13px] leading-relaxed text-ink-500">{description}</p>
           )}
@@ -76,7 +76,7 @@ const TONES: Record<Tone, string> = {
   warning: "bg-amber-50 text-amber-700 ring-amber-200",
   danger: "bg-red-50 text-red-700 ring-red-200",
   info: "bg-cyan-50 text-cyan-800 ring-cyan-200",
-  navy: "bg-navy-50 text-navy-700 ring-navy-200",
+  navy: "bg-tint text-secondary ring-line",
 };
 
 export function Badge({
@@ -155,7 +155,7 @@ export function EmptyState({
         <Icon name={icon} size={20} />
       </span>
       <div>
-        <p className="text-sm font-semibold text-navy-900">{title}</p>
+        <p className="text-sm font-semibold text-primary">{title}</p>
         {description && (
           <p className="mx-auto mt-1 max-w-sm text-[13px] leading-relaxed text-ink-500">
             {description}
@@ -182,7 +182,7 @@ export function ErrorState({
         <Icon name="alert" size={20} />
       </span>
       <div>
-        <p className="text-sm font-semibold text-navy-900">{title}</p>
+        <p className="text-sm font-semibold text-primary">{title}</p>
         <p className="mx-auto mt-1 max-w-md text-[13px] leading-relaxed text-ink-500">
           {description ?? "The request failed. Check the database connection and try again."}
         </p>
@@ -232,7 +232,7 @@ export function PageHeader({
             {eyebrow}
           </p>
         )}
-        <h1 className="text-[26px] font-semibold leading-tight text-navy-900">{title}</h1>
+        <h1 className="text-[26px] font-semibold leading-tight text-primary">{title}</h1>
         {description && (
           <p className="mt-1.5 max-w-2xl text-sm leading-relaxed text-ink-500">{description}</p>
         )}

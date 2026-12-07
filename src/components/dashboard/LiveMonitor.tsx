@@ -83,7 +83,7 @@ export function LiveMonitor({
   }, [enabled, poll]);
 
   return (
-    <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line bg-white px-4 py-3">
+    <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line bg-surface px-4 py-3">
       <div className="flex items-center gap-3">
         <span
           className={cn(
@@ -94,7 +94,7 @@ export function LiveMonitor({
           <Icon name="activity" size={16} />
         </span>
         <div>
-          <p className="flex items-center gap-2 text-[12.5px] font-semibold text-navy-900">
+          <p className="flex items-center gap-2 text-[12.5px] font-semibold text-primary">
             {enabled ? "Live monitoring" : "Live monitoring paused"}
             {enabled && !error && (
               <span className="inline-flex items-center gap-1 text-[10px] font-medium text-emerald-700">
@@ -127,7 +127,7 @@ export function LiveMonitor({
             poll();
             router.refresh();
           }}
-          className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-line bg-white px-2.5 text-[11.5px] font-medium text-ink-700 hover:border-navy-300 hover:text-navy-900"
+          className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-line bg-surface px-2.5 text-[11.5px] font-medium text-ink-700 hover:border-ink-300 hover:text-primary"
         >
           <Icon name="refresh" size={13} />
           Refresh
@@ -140,7 +140,7 @@ export function LiveMonitor({
             "inline-flex h-8 items-center gap-1.5 rounded-lg px-2.5 text-[11.5px] font-medium transition-colors",
             enabled
               ? "bg-navy-900 text-white hover:bg-navy-800"
-              : "border border-line bg-white text-ink-700 hover:border-navy-300",
+              : "border border-line bg-surface text-ink-700 hover:border-ink-300",
           )}
         >
           {enabled ? "Pause" : "Resume"}

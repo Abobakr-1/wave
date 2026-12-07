@@ -13,6 +13,9 @@ import { formatDuration, relativeTime } from "@/lib/format";
 export const metadata: Metadata = { title: "Devices" };
 export const dynamic = "force-dynamic";
 
+/** A reading older than this is shown as a past observation, never as live. */
+const FRESH_WINDOW_MS = 15 * 60 * 1000;
+
 export type TelemetryPoint = {
   cameraId: number;
   reportedAt: string;
@@ -69,9 +72,9 @@ export default async function DevicesPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        eyebrow="Hardware"
+        eyebrow="Workstations"
         title="Devices"
-        description="ESP32-CAM units and their sensor telemetry. A camera is considered online only when it has reported within the last 15 minutes."
+        description="Workstations that record workplace activity. A workstation is considered online only when it has reported within the last 15 minutes."
         actions={
           canWrite ? (
             <DevicesView
@@ -92,7 +95,7 @@ export default async function DevicesPage() {
       />
 
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <StatCard label="Registered devices" value={devices.length} icon="device" tone="navy" />
+        <StatCard label="Registered workstations" value={devices.length} icon="device" tone="navy" />
         <StatCard
           label="Online now"
           value={online}
@@ -105,30 +108,32 @@ export default async function DevicesPage() {
           value={devices.filter((d) => d.eventsIn24h > 0).length}
           icon="activity"
           tone="cyan"
-          hint="devices with events in 24h"
+          hint="workstations with activity in 24h"
         />
         <StatCard
-          label="Telemetry coverage"
+          label="Presence sensor coverage"
           value={`${Object.keys(telemetryByCamera).length}/${devices.length || 0}`}
           icon="sensor"
           tone="amber"
-          hint="devices reporting sensor state"
+          hint="workstations with sensor readings"
         />
       </div>
 
       {devices.length === 0 ? (
         <Card>
-          <CardHeader icon="device" title="No devices registered" />
+          <CardHeader icon="device" title="No workstations registered" />
           <EmptyState
             icon="camera"
-            title="No capture devices yet"
-            description="Register an ESP32-CAM to start recording activity. The device will post events and telemetry to the ingest endpoints."
+            title="No workstations yet"
+            description="Add a workstation to start recording workplace activity."
           />
         </Card>
       ) : (
         <div className="grid gap-5 lg:grid-cols-2">
           {devices.map((device) => {
             const telem = telemetryByCamera[device.cameraId] ?? null;
+            const stale =
+              telem !== null && Date.now() - new Date(telem.reportedAt).getTime() > FRESH_WINDOW_MS;
             return (
               <Card key={device.cameraId} className="overflow-hidden">
                 <div className="flex items-start justify-between gap-3 border-b border-line px-5 py-4">
@@ -141,7 +146,7 @@ export default async function DevicesPage() {
                       <Icon name="camera" size={18} />
                     </span>
                     <div className="min-w-0">
-                      <h2 className="truncate text-[14px] font-semibold text-navy-900">
+                      <h2 className="truncate text-[14px] font-semibold text-primary">
                         {device.name}
                       </h2>
                       <p className="mt-0.5 truncate text-[11px] text-ink-500">
@@ -159,17 +164,17 @@ export default async function DevicesPage() {
                 <div className="grid grid-cols-2 divide-x divide-line border-b border-line">
                   <div className="px-5 py-3">
                     <p className="text-[10px] font-medium uppercase tracking-wide text-ink-500">
-                      Last communication
+                      Last reported
                     </p>
-                    <p className="mt-0.5 text-[12px] font-medium text-navy-900">
+                    <p className="mt-0.5 text-[12px] font-medium text-primary">
                       {relativeTime(device.lastSeenAt)}
                     </p>
                   </div>
                   <div className="px-5 py-3">
                     <p className="text-[10px] font-medium uppercase tracking-wide text-ink-500">
-                      Events (24h)
+                      Activities (24h)
                     </p>
-                    <p className="mt-0.5 text-[12px] font-medium tabular-nums text-navy-900">
+                    <p className="mt-0.5 text-[12px] font-medium tabular-nums text-primary">
                       {device.eventsIn24h}
                     </p>
                   </div>
@@ -177,40 +182,56 @@ export default async function DevicesPage() {
 
                 {/* Sensor status */}
                 <div className="space-y-2 border-b border-line px-5 py-3">
-                  <p className="text-[10px] font-medium uppercase tracking-wide text-ink-500">
-                    Sensor state
-                  </p>
+                  <div className="flex items-center justify-between gap-2">
+                    <p className="text-[10px] font-medium uppercase tracking-wide text-ink-500">
+                      Presence sensor
+                    </p>
+                    {telem && (
+                      <span
+                        className={`inline-flex items-center gap-1 rounded-full px-1.5 py-0.5 text-[9.5px] font-medium ring-1 ring-inset ${
+                          stale
+                            ? "bg-slate-100 text-slate-600 ring-slate-200"
+                            : "bg-emerald-50 text-emerald-700 ring-emerald-200"
+                        }`}
+                      >
+                        {!stale && <span className="live-dot h-1 w-1 rounded-full bg-emerald-500" />}
+                        {stale ? "Not live" : "Live"}
+                      </span>
+                    )}
+                  </div>
                   {telem ? (
                     <div className="grid grid-cols-3 gap-2">
                       <SensorChip
-                        label="PIR motion"
+                        label="Movement"
                         active={telem.pir === true}
                         unavailable={telem.pir === null}
+                        stale={stale}
                       />
                       <SensorChip
                         label="Presence"
                         active={telem.present === true}
                         unavailable={telem.present === null}
+                        stale={stale}
                       />
                       <div className="rounded-lg bg-canvas px-2 py-1.5 ring-1 ring-inset ring-line">
                         <p className="text-[9px] uppercase tracking-wide text-ink-500">Distance</p>
-                        <p className="mt-0.5 text-[11px] font-semibold tabular-nums text-navy-900">
+                        <p className="mt-0.5 text-[11px] font-semibold tabular-nums text-primary">
                           {telem.distanceCm === null ? "—" : `${telem.distanceCm.toFixed(0)} cm`}
                         </p>
                       </div>
                     </div>
                   ) : (
                     <p className="text-[11px] text-ink-500">
-                      No telemetry received yet. The device will populate this after its first
-                      status post.
+                      No sensor readings yet. This workstation will report its status shortly.
                     </p>
                   )}
                   {telem && (
                     <p className="text-[10px] text-ink-500">
-                      Reported {relativeTime(telem.reportedAt)}
+                      {stale ? "Last reading" : "Reported"} {relativeTime(telem.reportedAt)}
                       {telem.sessionSeconds !== null && (
                         <> · session {formatDuration(telem.sessionSeconds)}</>
                       )}
+                      {stale && <> · this is a past reading, not a live state</>}
                     </p>
                   )}
                 </div>
@@ -218,13 +239,12 @@ export default async function DevicesPage() {
                 <dl className="space-y-1.5 px-5 py-3">
                   {[
                     ["Assigned to", device.employeeName ?? "Unassigned"],
-                    ["Device UID", device.deviceUid ?? "—"],
-                    ["IP address", device.ipAddress ?? "—"],
-                    ["Firmware", device.firmware ?? "—"],
+                    ["Location", device.location ?? "Not set"],
+                    ["Last contact", relativeTime(device.lastSeenAt)],
                   ].map(([k, v]) => (
                     <div key={k} className="flex items-baseline justify-between gap-3">
                       <dt className="text-[10.5px] text-ink-500">{k}</dt>
-                      <dd className="max-w-[60%] truncate text-right font-mono text-[10.5px] text-navy-900">
+                      <dd className="max-w-[60%] truncate text-right text-[10.5px] text-primary">
                         {v}
                       </dd>
                     </div>
@@ -256,43 +276,27 @@ export default async function DevicesPage() {
       <Card>
         <CardHeader
           icon="info"
-          title="Device integration"
-          description="How the ESP32 firmware connects to this dashboard"
+          title="How workstations report"
+          description="A short, non-technical overview of how workstation data reaches your dashboard"
         />
-        <div className="space-y-3 p-5">
-          <div className="rounded-lg border border-line bg-canvas p-3">
-            <p className="mb-1.5 font-mono text-[10.5px] font-semibold text-navy-900">
-              POST /api/device/event
-            </p>
-            <pre className="overflow-x-auto text-[10px] leading-relaxed text-ink-700 scroll-thin">
-{`{
-  "type": "check_in" | "check_out",
-  "employee": "Full Name",
-  "time": "2026-11-18T09:14:03",
-  "session_seconds": 0,
-  "device_uid": "ESP32-CAM-1"
-}`}
-            </pre>
-          </div>
-          <div className="rounded-lg border border-line bg-canvas p-3">
-            <p className="mb-1.5 font-mono text-[10.5px] font-semibold text-navy-900">
-              POST /api/device/telemetry
-            </p>
-            <pre className="overflow-x-auto text-[10px] leading-relaxed text-ink-700 scroll-thin">
-{`{
-  "device_uid": "ESP32-CAM-1",
-  "present": true,
-  "distance_cm": 84.5,
-  "pir": true,
-  "session_seconds": 312
-}`}
-            </pre>
-          </div>
-          <p className="text-[11px] leading-relaxed text-ink-500">
-            Both endpoints require the <code className="rounded bg-navy-50 px-1 py-0.5 font-mono text-[10px]">x-device-token</code>{" "}
-            header to match the <code className="rounded bg-navy-50 px-1 py-0.5 font-mono text-[10px]">DEVICE_INGEST_TOKEN</code>{" "}
-            environment value. When no token is configured, writes are refused so unauthenticated
-            data can never be recorded.
+        <div className="space-y-4 p-5">
+          <ul className="space-y-3">
+            {[
+              "Each workstation records presence and activity state locally.",
+              "It sends activity and a status update to WAVE on a regular basis.",
+              "A workstation that has not reported in 15 minutes is shown as offline.",
+              "Sensor readings older than 15 minutes are shown as past readings, not live.",
+              "No video, images or audio are stored at any stage.",
+            ].map((item) => (
+              <li key={item} className="flex items-start gap-2.5 text-[12.5px] leading-relaxed text-ink-700">
+                <Icon name="check" size={14} className="mt-0.5 shrink-0 text-cyan-600" strokeWidth={2.4} />
+                {item}
+              </li>
+            ))}
+          </ul>
+          <p className="rounded-lg border border-line bg-canvas px-3.5 py-2.5 text-[11.5px] leading-relaxed text-ink-500">
+            Workstations are registered by an administrator. Only authorised devices can
+            send activity to WAVE.
           </p>
         </div>
       </Card>
@@ -304,25 +308,36 @@ function SensorChip({
   label,
   active,
   unavailable,
+  stale,
 }: {
   label: string;
   active: boolean;
   unavailable: boolean;
+  stale: boolean;
 }) {
+  // Stale readings are never presented with live "detected" styling.
+  const tone = unavailable
+    ? "text-slate-400"
+    : stale
+      ? "text-slate-500"
+      : active
+        ? "text-emerald-700"
+        : "text-slate-500";
+  const dot = unavailable
+    ? "bg-slate-300"
+    : stale
+      ? "bg-slate-300"
+      : active
+        ? "bg-emerald-500"
+        : "bg-slate-400";
+  const text = unavailable ? "n/a" : active ? "detected" : "none";
+
   return (
     <div className="rounded-lg bg-canvas px-2 py-1.5 ring-1 ring-inset ring-line">
       <p className="text-[9px] uppercase tracking-wide text-ink-500">{label}</p>
-      <p
-        className={`mt-0.5 flex items-center gap-1 text-[11px] font-semibold ${
-          unavailable ? "text-slate-400" : active ? "text-emerald-700" : "text-slate-500"
-        }`}
-      >
-        <span
-          className={`h-1.5 w-1.5 rounded-full ${
-            unavailable ? "bg-slate-300" : active ? "bg-emerald-500" : "bg-slate-400"
-          }`}
-        />
-        {unavailable ? "n/a" : active ? "detected" : "none"}
+      <p className={`mt-0.5 flex items-center gap-1 text-[11px] font-semibold ${tone}`}>
+        <span className={`h-1.5 w-1.5 rounded-full ${dot}`} />
+        {text}
       </p>
     </div>
   );

@@ -6,10 +6,18 @@ import { useState } from "react";
 import { Icon } from "@/components/ui/Icon";
 import { cn } from "@/components/ui/cn";
 import { ROLE_LABEL, type Role } from "@/lib/roles";
-import { initials, relativeTime } from "@/lib/format";
+import { initials } from "@/lib/format";
+import { ThemeToggle } from "@/components/ui/ThemeToggle";
 
 const TITLES: Record<string, string> = {
   "/dashboard": "Overview",
+  "/dashboard/me": "My dashboard",
+  "/dashboard/me/history": "My activity",
+  "/dashboard/me/reports": "My reports",
+  "/dashboard/department": "Department overview",
+  "/dashboard/department/employees": "My team",
+  "/dashboard/department/activity": "Department activity",
+  "/dashboard/department/reports": "Department reports",
   "/dashboard/employees": "Employees",
   "/dashboard/monitoring": "Activity monitoring",
   "/dashboard/analytics": "Analytics",
@@ -21,10 +29,8 @@ const TITLES: Record<string, string> = {
 
 export function Topbar({
   user,
-  lastSync,
 }: {
   user: { username: string; fullName: string; role: Role };
-  lastSync: string;
 }) {
   const pathname = usePathname();
   const router = useRouter();
@@ -47,27 +53,24 @@ export function Topbar({
   }
 
   return (
-    <header className="sticky top-0 z-20 flex h-[var(--header-h)] items-center justify-between gap-4 border-b border-line bg-white/85 px-4 backdrop-blur-xl sm:px-6">
+    <header className="sticky top-0 z-20 flex h-[var(--header-h)] items-center justify-between gap-4 border-b border-line bg-surface/85 px-4 backdrop-blur-xl sm:px-6">
       <div className="flex min-w-0 items-center gap-3">
         <Link
           href="/dashboard"
-          className="hidden items-center gap-1.5 text-[12px] font-medium text-ink-500 hover:text-navy-900 sm:flex"
+          className="hidden items-center gap-1.5 text-[12px] font-medium text-ink-500 hover:text-primary sm:flex"
         >
           Workspace
           <Icon name="chevron-right" size={12} />
         </Link>
-        <h1 className="truncate text-[14px] font-semibold text-navy-900">{title}</h1>
+        <h1 className="truncate text-[14px] font-semibold text-primary">{title}</h1>
       </div>
 
       <div className="flex items-center gap-2">
-        <span className="hidden items-center gap-1.5 rounded-full bg-canvas px-2.5 py-1 text-[10.5px] text-ink-500 ring-1 ring-inset ring-line md:inline-flex">
-          <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
-          Data read {relativeTime(lastSync)}
-        </span>
-
-        <span className="hidden rounded-full bg-navy-50 px-2.5 py-1 text-[10.5px] font-medium text-navy-700 ring-1 ring-inset ring-navy-100 sm:inline-flex">
+        <span className="hidden rounded-full bg-tint px-2.5 py-1 text-[10.5px] font-medium text-secondary ring-1 ring-inset ring-line sm:inline-flex">
           {ROLE_LABEL[user.role]}
         </span>
+
+        <ThemeToggle label="Toggle light or dark theme" />
 
         <div className="relative">
           <button
@@ -75,12 +78,12 @@ export function Topbar({
             onClick={() => setMenuOpen((v) => !v)}
             aria-expanded={menuOpen}
             aria-haspopup="menu"
-            className="flex items-center gap-2 rounded-full border border-line bg-white py-1 pl-1 pr-2.5 transition-colors hover:border-navy-300"
+            className="flex items-center gap-2 rounded-full border border-line bg-surface py-1 pl-1 pr-2.5 transition-colors hover:border-ink-300"
           >
             <span className="grid h-7 w-7 place-items-center rounded-full bg-navy-900 text-[10.5px] font-semibold text-white">
               {initials(user.fullName)}
             </span>
-            <span className="hidden max-w-[110px] truncate text-[12px] font-medium text-navy-900 sm:block">
+            <span className="hidden max-w-[110px] truncate text-[12px] font-medium text-primary sm:block">
               {user.fullName}
             </span>
             <Icon name="chevron-down" size={13} className="text-ink-500" />
@@ -95,14 +98,14 @@ export function Topbar({
               />
               <div
                 role="menu"
-                className="animate-fade absolute right-0 top-full z-20 mt-2 w-56 overflow-hidden rounded-xl border border-line bg-white shadow-[var(--shadow-float)]"
+                className="animate-fade absolute right-0 top-full z-20 mt-2 w-56 overflow-hidden rounded-xl border border-line bg-surface shadow-[var(--shadow-float)]"
               >
                 <div className="border-b border-line px-3.5 py-3">
-                  <p className="truncate text-[12.5px] font-semibold text-navy-900">
+                  <p className="truncate text-[12.5px] font-semibold text-primary">
                     {user.fullName}
                   </p>
                   <p className="truncate text-[11px] text-ink-500">@{user.username}</p>
-                  <span className="mt-1.5 inline-flex rounded-full bg-navy-50 px-2 py-0.5 text-[10px] font-medium text-navy-700 ring-1 ring-inset ring-navy-100">
+                  <span className="mt-1.5 inline-flex rounded-full bg-tint px-2 py-0.5 text-[10px] font-medium text-secondary ring-1 ring-inset ring-line">
                     {ROLE_LABEL[user.role]}
                   </span>
                 </div>

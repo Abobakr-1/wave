@@ -53,7 +53,7 @@ export default async function EmployeeProfilePage({
       <div>
         <Link
           href="/dashboard/employees"
-          className="inline-flex items-center gap-1.5 text-[11.5px] font-medium text-ink-500 hover:text-navy-900"
+          className="inline-flex items-center gap-1.5 text-[11.5px] font-medium text-ink-500 hover:text-primary"
         >
           <Icon name="arrow-right" size={12} className="rotate-180" />
           Employee directory
@@ -72,7 +72,7 @@ export default async function EmployeeProfilePage({
                 .slice(0, 2)}
             </span>
             <div>
-              <h1 className="font-display text-[24px] font-semibold leading-tight text-navy-900">
+              <h1 className="font-display text-[24px] font-semibold leading-tight text-primary">
                 {displayName}
               </h1>
               <p className="mt-1 text-[13px] text-ink-500">
@@ -113,7 +113,7 @@ export default async function EmployeeProfilePage({
                 className="flex items-baseline justify-between gap-3 border-b border-line pb-2.5 last:border-0 last:pb-0"
               >
                 <span className="text-[11.5px] text-ink-500">{row.label}</span>
-                <span className="max-w-[60%] truncate text-right text-[12px] font-medium text-navy-900">
+                <span className="max-w-[60%] truncate text-right text-[12px] font-medium text-primary">
                   {row.value}
                 </span>
               </div>
@@ -143,7 +143,7 @@ export default async function EmployeeProfilePage({
               tone="emerald"
             />
             <StatCard
-              label="Avg interval"
+              label="Avg duration"
               value={formatDuration(summary.avgSeconds)}
               icon="chart"
               tone="cyan"
@@ -168,7 +168,7 @@ export default async function EmployeeProfilePage({
                 <EmptyState
                   icon="activity"
                   title="No activity in this range"
-                  description="This employee has no recorded intervals for the selected dates."
+                  description="This employee has no recorded activity for the selected dates."
                   compact
                 />
               )}
@@ -204,7 +204,7 @@ export default async function EmployeeProfilePage({
           <EmptyState
             icon="camera"
             title="No devices assigned"
-            description="Assign an ESP32-CAM to this employee from the Devices section."
+            description="Assign a workstation to this employee from the Devices section."
             compact
           />
         ) : (
@@ -212,7 +212,7 @@ export default async function EmployeeProfilePage({
             {employee.cameras.map((camera) => (
               <li key={camera.cameraId} className="flex items-center justify-between gap-3 px-5 py-3">
                 <div className="min-w-0">
-                  <p className="truncate text-[12.5px] font-medium text-navy-900">{camera.name}</p>
+                  <p className="truncate text-[12.5px] font-medium text-primary">{camera.name}</p>
                   <p className="mt-0.5 truncate text-[10.5px] text-ink-500">
                     {camera.location ?? "No location"} · seen {relativeTime(camera.lastSeenAt)}
                   </p>
@@ -233,12 +233,12 @@ export default async function EmployeeProfilePage({
         <CardHeader
           icon="list"
           title="Activity history"
-          description={`${history.events.length} most recent intervals in range`}
+          description={`${history.events.length} most recent activity records in range`}
         />
         {history.events.length === 0 ? (
           <EmptyState
             icon="activity"
-            title="No recorded intervals"
+            title="No recorded activity"
             description="Adjust the date range to see earlier activity."
             compact
           />
@@ -274,7 +274,7 @@ export default async function EmployeeProfilePage({
                       <td className="whitespace-nowrap px-4 py-2.5 text-[11.5px] text-ink-500">
                         {event.camera}
                       </td>
-                      <td className="whitespace-nowrap px-4 py-2.5 text-right text-[11.5px] tabular-nums text-navy-900">
+                      <td className="whitespace-nowrap px-4 py-2.5 text-right text-[11.5px] tabular-nums text-primary">
                         {event.endTime ? formatDuration(event.durationSeconds) : "—"}
                       </td>
                     </tr>
@@ -287,8 +287,8 @@ export default async function EmployeeProfilePage({
       </Card>
 
       <p className="text-center text-[11px] leading-relaxed text-ink-500">
-        Classifications describe what the camera observed. They are informational
-        signals and must not be used as the sole basis for a personnel decision.
+        Activity states describe what was observed at a workstation. They are
+        informational and must not be used as the sole basis for a personnel decision.
       </p>
     </div>
   );

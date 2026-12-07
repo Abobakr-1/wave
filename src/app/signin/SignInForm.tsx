@@ -46,7 +46,10 @@ export function SignInForm({ next }: { next: string }) {
       }
 
       toast.success("Signed in", "Loading your dashboard.");
-      router.replace(next);
+      // The server tells us the role-appropriate landing page; an explicit
+      // ?next= target still wins when the user was sent here from a page.
+      const target = next && next !== "/dashboard" ? next : payload?.data?.redirect ?? next;
+      router.replace(target);
       router.refresh();
     } catch {
       const message = "Network error. Check that the server is reachable.";
@@ -90,7 +93,7 @@ export function SignInForm({ next }: { next: string }) {
           <button
             type="button"
             onClick={() => setShowPassword((v) => !v)}
-            className="text-[11px] font-medium text-ink-500 hover:text-navy-900"
+            className="text-[11px] font-medium text-ink-500 hover:text-primary"
           >
             {showPassword ? "Hide" : "Show"}
           </button>
@@ -111,7 +114,7 @@ export function SignInForm({ next }: { next: string }) {
             aria-invalid={fieldErrors.password ? true : undefined}
             aria-describedby={fieldErrors.password ? "password-error" : undefined}
             placeholder="••••••••••••"
-            className="h-10 w-full rounded-[10px] border border-line bg-white pl-9 pr-3 text-sm text-navy-900 placeholder:text-slate-400 transition-colors hover:border-navy-300 focus:border-cyan-600 focus:outline-none focus:ring-4 focus:ring-cyan-600/10 disabled:bg-slate-50"
+            className="h-10 w-full rounded-[10px] border border-line bg-surface pl-9 pr-3 text-sm text-primary placeholder:text-ink-400 transition-colors hover:border-ink-300 focus:border-cyan-600 focus:outline-none focus:ring-4 focus:ring-cyan-600/10 disabled:bg-canvas"
           />
         </div>
         {fieldErrors.password && (

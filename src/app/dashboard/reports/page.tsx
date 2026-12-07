@@ -103,7 +103,7 @@ export default async function ReportsPage({
           hint={formatDuration(totalDuration)}
         />
         <StatCard label="Employees represented" value={summary.totals.employees} icon="users" tone="cyan" />
-        <StatCard label="Devices represented" value={summary.totals.devices} icon="camera" tone="amber" />
+        <StatCard label="Workstations represented" value={summary.totals.devices} icon="camera" tone="amber" />
       </div>
 
       {truncated && (
@@ -118,7 +118,7 @@ export default async function ReportsPage({
 
       <div className="grid gap-5 lg:grid-cols-2">
         <Card className="overflow-hidden">
-          <CardHeader icon="activity" title="Summary by classification" description="Recorded time per classification" />
+          <CardHeader icon="activity" title="Summary by activity state" description="Recorded time per activity state" />
           {summary.byActivity.length === 0 ? (
             <EmptyState icon="activity" title="No records in range" compact />
           ) : (
@@ -133,7 +133,7 @@ export default async function ReportsPage({
                       {item.name}
                     </span>
                     <span className="text-[11px] tabular-nums text-ink-500">{item.events} events</span>
-                    <span className="w-14 text-right text-[11px] tabular-nums text-navy-900">
+                    <span className="w-14 text-right text-[11px] tabular-nums text-primary">
                       {formatDuration(item.seconds)}
                     </span>
                     <span className="w-12 text-right text-[10.5px] tabular-nums text-slate-400">
@@ -157,7 +157,7 @@ export default async function ReportsPage({
                   <Icon name="building" size={13} className="shrink-0 text-ink-500" />
                   <span className="min-w-0 flex-1 truncate text-[12px] text-ink-700">{item.name}</span>
                   <span className="text-[11px] tabular-nums text-ink-500">{item.events} events</span>
-                  <span className="w-16 text-right text-[11px] tabular-nums text-navy-900">
+                  <span className="w-16 text-right text-[11px] tabular-nums text-primary">
                     {formatDuration(item.seconds)}
                   </span>
                 </li>
@@ -190,7 +190,7 @@ export default async function ReportsPage({
               <thead>
                 <tr className="border-b border-line bg-canvas">
                   <th scope="col" className="px-4 py-2.5 text-[10px] font-semibold uppercase tracking-wide text-ink-500">Employee</th>
-                  <th scope="col" className="px-4 py-2.5 text-[10px] font-semibold uppercase tracking-wide text-ink-500">Classification</th>
+                  <th scope="col" className="px-4 py-2.5 text-[10px] font-semibold uppercase tracking-wide text-ink-500">Activity state</th>
                   <th scope="col" className="px-4 py-2.5 text-[10px] font-semibold uppercase tracking-wide text-ink-500">Started</th>
                   <th scope="col" className="px-4 py-2.5 text-[10px] font-semibold uppercase tracking-wide text-ink-500">Ended</th>
                   <th scope="col" className="px-4 py-2.5 text-[10px] font-semibold uppercase tracking-wide text-ink-500">Device</th>
@@ -202,7 +202,7 @@ export default async function ReportsPage({
                   const tone = activityTone(row.activity);
                   return (
                     <tr key={row.eventId} className="hover:bg-canvas/60">
-                      <td className="px-4 py-2 text-[11.5px] font-medium text-navy-900">
+                      <td className="px-4 py-2 text-[11.5px] font-medium text-primary">
                         {row.employee}
                         {row.department && (
                           <span className="ml-1.5 text-[10px] font-normal text-ink-500">
@@ -225,7 +225,7 @@ export default async function ReportsPage({
                       <td className="whitespace-nowrap px-4 py-2 text-[10.5px] text-ink-500">
                         {row.camera}
                       </td>
-                      <td className="whitespace-nowrap px-4 py-2 text-right text-[10.5px] tabular-nums text-navy-900">
+                      <td className="whitespace-nowrap px-4 py-2 text-right text-[10.5px] tabular-nums text-primary">
                         {formatDuration(row.durationSeconds)}
                       </td>
                     </tr>
@@ -237,12 +237,12 @@ export default async function ReportsPage({
         )}
       </Card>
 
-      <div className="rounded-xl border border-line bg-white px-5 py-4">
+      <div className="rounded-xl border border-line bg-surface px-5 py-4">
         <p className="text-[11.5px] leading-relaxed text-ink-500">
-          <strong className="font-semibold text-navy-900">Report contents.</strong> Exports
-          contain event identifiers, employee names, departments, classifications, device
-          names, timestamps and durations. No image or video data exists in the system
-          to export. Every export is recorded in the audit log with the requesting user.
+          <strong className="font-semibold text-primary">Report contents.</strong> Exports
+          contain the employee, department, activity state, workstation, timestamps and
+          durations. No image or video data exists in the system to export. Every export
+          is recorded in the audit log with the requesting user.
         </p>
       </div>
     </div>

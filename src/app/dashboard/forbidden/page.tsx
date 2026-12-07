@@ -18,7 +18,7 @@ export default async function ForbiddenPage() {
         <span className="mx-auto grid h-14 w-14 place-items-center rounded-2xl bg-amber-50 text-amber-700 ring-1 ring-inset ring-amber-200">
           <Icon name="lock" size={24} />
         </span>
-        <h1 className="mt-5 font-display text-[24px] font-semibold text-navy-900">
+        <h1 className="mt-5 font-display text-[24px] font-semibold text-primary">
           This section is not available for your role
         </h1>
         <p className="mt-2.5 text-[13px] leading-relaxed text-ink-500">
@@ -55,7 +55,7 @@ export default async function ForbiddenPage() {
           </Link>
           <Link
             href="/dashboard/settings"
-            className="inline-flex h-10 items-center gap-2 rounded-[10px] border border-line bg-white px-4 text-sm font-medium text-navy-800 hover:border-navy-300"
+            className="inline-flex h-10 items-center gap-2 rounded-[10px] border border-line bg-surface px-4 text-sm font-medium text-primary hover:border-ink-300"
           >
             View my access
           </Link>

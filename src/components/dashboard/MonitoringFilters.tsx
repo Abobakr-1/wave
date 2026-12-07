@@ -38,7 +38,7 @@ export function MonitoringFilters({
           aria-label="Filter by employee"
           value={current.employee}
           onChange={(e) => set("emp", e.target.value)}
-          className="h-8 w-full rounded-lg border border-line bg-white pl-8 pr-7 text-[11.5px] text-navy-900 hover:border-navy-300 focus:border-cyan-600 focus:outline-none"
+          className="h-8 w-full rounded-lg border border-line bg-surface pl-8 pr-7 text-[11.5px] text-primary hover:border-ink-300 focus:border-cyan-600 focus:outline-none"
         >
           <option value="">All employees</option>
           {employees.map((e) => (
@@ -51,7 +51,7 @@ export function MonitoringFilters({
         aria-label="Filter by department"
         value={current.department}
         onChange={(e) => set("dept", e.target.value)}
-        className="h-8 rounded-lg border border-line bg-white px-2 text-[11.5px] text-navy-900 hover:border-navy-300 focus:border-cyan-600 focus:outline-none"
+        className="h-8 rounded-lg border border-line bg-surface px-2 text-[11.5px] text-primary hover:border-ink-300 focus:border-cyan-600 focus:outline-none"
       >
         <option value="">All departments</option>
         {departments.map((d) => (
@@ -63,7 +63,7 @@ export function MonitoringFilters({
         aria-label="Filter by classification"
         value={current.activity}
         onChange={(e) => set("activity", e.target.value)}
-        className="h-8 rounded-lg border border-line bg-white px-2 text-[11.5px] text-navy-900 hover:border-navy-300 focus:border-cyan-600 focus:outline-none"
+        className="h-8 rounded-lg border border-line bg-surface px-2 text-[11.5px] text-primary hover:border-ink-300 focus:border-cyan-600 focus:outline-none"
       >
         <option value="">All classifications</option>
         {activities.map((a) => (
@@ -84,7 +84,7 @@ export function MonitoringFilters({
         className={`inline-flex h-8 items-center gap-1.5 rounded-lg border px-2.5 text-[11.5px] font-medium transition-colors ${
           current.openOnly
             ? "border-cyan-600 bg-cyan-50 text-cyan-800"
-            : "border-line bg-white text-ink-700 hover:border-navy-300"
+            : "border-line bg-surface text-ink-700 hover:border-ink-300"
         }`}
       >
         <Icon name="eye" size={12} />

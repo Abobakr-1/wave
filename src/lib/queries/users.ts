@@ -11,6 +11,9 @@ export type ManagedUser = {
   isActive: boolean;
   employeeId: number | null;
   employeeName: string | null;
+  /** Department this account manages (manager role only). */
+  departmentId: number | null;
+  departmentName: string | null;
   lastLoginAt: string | null;
   failedLogins: number;
   lockedUntil: string | null;
@@ -28,6 +31,8 @@ export async function listUsers(): Promise<ManagedUser[]> {
       is_active: number;
       emp_ID: number | null;
       employee_name: string | null;
+      dep_ID: number | null;
+      department_name: string | null;
       last_login_at: Date | null;
       failed_logins: number;
       locked_until: Date | null;
@@ -35,10 +40,12 @@ export async function listUsers(): Promise<ManagedUser[]> {
     }
   >(
     `SELECT u.user_ID, u.username, u.full_name, u.email, u.role, u.is_active,
-            u.emp_ID, e.full_name AS employee_name, u.last_login_at,
-            u.failed_logins, u.locked_until, u.created_at
+            u.emp_ID, e.full_name AS employee_name,
+            u.dep_ID, d.dep_name AS department_name,
+            u.last_login_at, u.failed_logins, u.locked_until, u.created_at
        FROM user_account u
        LEFT JOIN employee e ON e.emp_ID = u.emp_ID
+       LEFT JOIN department d ON d.dep_ID = u.dep_ID
       ORDER BY u.role, u.username`,
   );
 
@@ -51,6 +58,8 @@ export async function listUsers(): Promise<ManagedUser[]> {
     isActive: Number(r.is_active) === 1,
     employeeId: r.emp_ID === null ? null : Number(r.emp_ID),
     employeeName: r.employee_name,
+    departmentId: r.dep_ID === null ? null : Number(r.dep_ID),
+    departmentName: r.department_name,
     lastLoginAt: r.last_login_at ? new Date(r.last_login_at).toISOString() : null,
     failedLogins: Number(r.failed_logins),
     lockedUntil: r.locked_until ? new Date(r.locked_until).toISOString() : null,
@@ -70,11 +79,12 @@ export async function createUser(input: {
   role: Role;
   passwordHash: string;
   employeeId: number | null;
+  departmentId: number | null;
 }): Promise<number> {
   const result = await execute(
     `INSERT INTO user_account
-       (username, full_name, email, password_hash, role, emp_ID, is_active, must_change_pw)
-     VALUES (?, ?, ?, ?, ?, ?, 1, 1)`,
+       (username, full_name, email, password_hash, role, emp_ID, dep_ID, is_active, must_change_pw)
+     VALUES (?, ?, ?, ?, ?, ?, ?, 1, 1)`,
     [
       input.username,
       input.fullName,
@@ -82,6 +92,7 @@ export async function createUser(input: {
       input.passwordHash,
       input.role,
       input.employeeId,
+      input.departmentId,
     ],
   );
   return Number(result.insertId);
@@ -95,11 +106,12 @@ export async function updateUser(
     role: Role;
     isActive: boolean;
     employeeId: number | null;
+    departmentId: number | null;
   },
 ): Promise<void> {
   await execute(
     `UPDATE user_account
-        SET full_name = ?, email = ?, role = ?, is_active = ?, emp_ID = ?
+        SET full_name = ?, email = ?, role = ?, is_active = ?, emp_ID = ?, dep_ID = ?
       WHERE user_ID = ?`,
     [
       input.fullName,
@@ -107,6 +119,7 @@ export async function updateUser(
       input.role,
       input.isActive ? 1 : 0,
       input.employeeId,
+      input.departmentId,
       userId,
     ],
   );
